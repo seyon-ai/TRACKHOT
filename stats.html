@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Stats — TRACK HOT 🔥</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="bg-canvas"></canvas>
+<div class="wrapper">
+<main class="page">
+<div class="page-inner">
+  <div class="page-title">STATS</div>
+  <div class="page-sub">Know Your Numbers. Own Your Growth.</div>
+
+  <div class="grid-4 mb-24" id="main-stats"></div>
+
+  <div class="grid-2 mb-24">
+    <div class="card">
+      <div class="section-title">🔥 Streak Stats</div>
+      <div id="streak-stats" style="display:flex;flex-direction:column;gap:10px;"></div>
+    </div>
+    <div class="card">
+      <div class="section-title">💪 Grind Stats</div>
+      <div id="grind-stats" style="display:flex;flex-direction:column;gap:10px;"></div>
+    </div>
+  </div>
+
+  <div class="grid-2 mb-24">
+    <div class="card">
+      <div class="section-title">⚡ Habit Stats</div>
+      <div id="habit-stats" style="display:flex;flex-direction:column;gap:10px;"></div>
+    </div>
+    <div class="card">
+      <div class="section-title">🎯 Goal Stats</div>
+      <div id="goal-stats" style="display:flex;flex-direction:column;gap:10px;"></div>
+    </div>
+  </div>
+
+  <div class="card mb-24">
+    <div class="section-title">🛡️ PMO Stats</div>
+    <div id="pmo-stats" class="grid-4"></div>
+  </div>
+
+  <div class="card mb-24">
+    <div class="section-title">📝 Journal Stats</div>
+    <div id="journal-stats" class="grid-4"></div>
+  </div>
+
+  <div class="card" style="text-align:center;padding:24px;">
+    <div style="font-family:var(--font-hud);font-size:11px;letter-spacing:2px;color:var(--text3);margin-bottom:16px;">⚠️ DANGER ZONE</div>
+    <button class="btn btn-red" onclick="resetAllData()">🗑️ Reset All Data</button>
+  </div>
+</div>
+</main>
+</div>
+<script src="shared.js"></script>
+<script src="nav.js"></script>
+<script>
+function statRow(label, value, color='var(--text)') {
+  return `<div class="flex-between" style="padding:8px 0;border-bottom:1px solid rgba(255,215,0,.06);">
+    <span style="font-size:13px;color:var(--text2);">${label}</span>
+    <span style="font-family:var(--font-hud);font-size:13px;color:${color};">${value}</span>
+  </div>`;
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  const streak = TH.getStreak();
+  const stats  = TH.getStats();
+  const habits = TH.getHabits();
+  const goals  = TH.getGoals();
+  const pmo    = TH.getPMO();
+  const journal= TH.getJournal();
+  const grindSessions = TH.getGrindSessions();
+
+  // Main Stats
+  document.getElementById('main-stats').innerHTML = [
+    { n: stats.xp||0,             l: '⭐ Total XP' },
+    { n: streak.current,          l: '🔥 Current Streak' },
+    { n: stats.tasksCompleted||0, l: '✅ Tasks Done' },
+    { n: grindSessions.length,    l: '💪 Grind Sessions' },
+  ].map(b=>`<div class="stat-box"><div class="stat-number">${b.n}</div><div class="stat-label">${b.l}</div></div>`).join('');
+
+  // Streak stats
+  document.getElementById('streak-stats').innerHTML =
+    statRow('Current Streak', streak.current + ' days', 'var(--gold)') +
+    statRow('Best Streak', streak.best + ' days', 'var(--gold)') +
+    statRow('Last Active', streak.last || 'Never', 'var(--text2)') +
+    statRow('XP Level', getXPLevel(stats.xp||0).cur.name, 'var(--purple)');
+
+  // Grind stats
+  const totalGrindMins = grindSessions.reduce((a,s)=>a+(s.minutes||0),0);
+  const bestSession = grindSessions.length ? Math.max(...grindSessions.map(s=>s.minutes||0)) : 0;
+  const todayGrind  = grindSessions.filter(s=>s.date?.startsWith(todayStr())).length;
+  document.getElementById('grind-stats').innerHTML =
+    statRow('Total Sessions', grindSessions.length, 'var(--crimson)') +
+    statRow('Total Minutes', totalGrindMins, 'var(--crimson)') +
+    statRow('Total Hours', (totalGrindMins/60).toFixed(1)+'h', 'var(--crimson)') +
+    statRow('Best Session', bestSession+' min', 'var(--gold)') +
+    statRow('Today\'s Sessions', todayGrind, 'var(--orange)');
+
+  // Habit stats
+  const totalHabitDays = habits.reduce((a,h)=>a+(h.completedDates?.length||0),0);
+  const bestHabitStreak = habits.length ? Math.max(...habits.map(h=>{
+    let s=0,d=new Date();
+    while((h.completedDates||[]).includes(d.toISOString().split('T')[0])){s++;d.setDate(d.getDate()-1);}
+    return s;
+  })) : 0;
+  document.getElementById('habit-stats').innerHTML =
+    statRow('Total Habits', habits.length, 'var(--green)') +
+    statRow('Total Completions', totalHabitDays, 'var(--green)') +
+    statRow('Best Habit Streak', bestHabitStreak+' days', 'var(--gold)') +
+    statRow('Today\'s Done', habits.filter(h=>(h.completedDates||[]).includes(todayStr())).length + '/'+habits.length, 'var(--green)');
+
+  // Goal stats
+  document.getElementById('goal-stats').innerHTML =
+    statRow('Total Goals', goals.length, 'var(--gold)') +
+    statRow('Completed', goals.filter(g=>g.completed).length, 'var(--green)') +
+    statRow('Active', goals.filter(g=>!g.completed).length, 'var(--orange)') +
+    statRow('Success Rate', goals.length ? Math.round(goals.filter(g=>g.completed).length/goals.length*100)+'%' : '0%', 'var(--gold)');
+
+  // PMO stats
+  const pmoBest = pmo.best || pmo.days;
+  document.getElementById('pmo-stats').innerHTML = [
+    { n: pmo.days,     l: '🛡️ Clean Days' },
+    { n: pmoBest,      l: '🏆 Best Streak' },
+    { n: pmo.relapses||0, l: '💔 Relapses' },
+    { n: getPMOLevel(pmo.days).name, l: '🔮 Level' },
+  ].map(b=>`<div class="stat-box"><div class="stat-number" style="font-size:24px;">${b.n}</div><div class="stat-label">${b.l}</div></div>`).join('');
+
+  // Journal stats
+  const avgMood = journal.length ? (journal.reduce((a,e)=>a+(e.mood||5),0)/journal.length).toFixed(1) : 0;
+  const avgEnergy = journal.length ? (journal.reduce((a,e)=>a+(e.energy||5),0)/journal.length).toFixed(1) : 0;
+  document.getElementById('journal-stats').innerHTML = [
+    { n: journal.length,  l: '📝 Total Entries' },
+    { n: avgMood+'/10',   l: '😊 Avg Mood' },
+    { n: avgEnergy+'/10', l: '⚡ Avg Energy' },
+    { n: journal.filter(e=>e.date===todayStr()).length ? '✅' : '❌', l: '📅 Written Today' },
+  ].map(b=>`<div class="stat-box"><div class="stat-number" style="font-size:22px;">${b.n}</div><div class="stat-label">${b.l}</div></div>`).join('');
+});
+
+function resetAllData() {
+  if (!confirmAction('⚠️ RESET ALL DATA? This cannot be undone!')) return;
+  if (!confirmAction('Are you 100% sure? ALL your data will be deleted.')) return;
+  Object.keys(localStorage).filter(k=>k.startsWith('th_')).forEach(k=>localStorage.removeItem(k));
+  toast('All data reset.','info');
+  setTimeout(()=>location.reload(), 1200);
+}
+</script>
+</body>
+</html>

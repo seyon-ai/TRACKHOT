@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Settings — TRACK HOT 🔥</title>
+<link rel="stylesheet" href="style.css">
+<style>
+.toggle-row{display:flex;align-items:center;justify-content:space-between;padding:16px 0;border-bottom:1px solid rgba(255,215,0,.08);}
+.toggle-label{font-size:14px;color:var(--text);}
+.toggle-desc{font-family:var(--font-hud);font-size:10px;color:var(--text3);margin-top:3px;letter-spacing:1px;}
+.toggle-switch{position:relative;width:48px;height:26px;cursor:pointer;}
+.toggle-switch input{opacity:0;width:0;height:0;}
+.toggle-track{position:absolute;inset:0;background:var(--dark4);border-radius:13px;border:1px solid rgba(255,215,0,.2);transition:.3s;}
+.toggle-switch input:checked+.toggle-track{background:linear-gradient(90deg,var(--gold3),var(--gold));border-color:var(--gold);}
+.toggle-thumb{position:absolute;top:3px;left:3px;width:18px;height:18px;background:#fff;border-radius:50%;transition:.3s;}
+.toggle-switch input:checked~.toggle-thumb{transform:translateX(22px);}
+</style>
+</head>
+<body>
+<canvas id="bg-canvas"></canvas>
+<div class="wrapper">
+<main class="page">
+<div class="page-inner">
+  <div class="page-title">SETTINGS</div>
+  <div class="page-sub">Configure Your War Machine</div>
+
+  <!-- GENERAL -->
+  <div class="card mb-24">
+    <div class="section-title">⚙️ General</div>
+    <div class="toggle-row">
+      <div><div class="toggle-label">🔥 Grind Mode</div><div class="toggle-desc">ACTIVATES BEAST MODE BANNER</div></div>
+      <label class="toggle-switch"><input type="checkbox" id="s-grind" onchange="saveSetting('grindMode',this.checked)"><div class="toggle-track"></div><div class="toggle-thumb"></div></label>
+    </div>
+    <div class="toggle-row">
+      <div><div class="toggle-label">🤖 Auto Mode</div><div class="toggle-desc">AUTO-SCHEDULE YOUR ROUTINES</div></div>
+      <label class="toggle-switch"><input type="checkbox" id="s-auto" onchange="saveSetting('autoMode',this.checked)"><div class="toggle-track"></div><div class="toggle-thumb"></div></label>
+    </div>
+    <div class="toggle-row">
+      <div><div class="toggle-label">🔊 Sound Effects</div><div class="toggle-desc">BEEPS ON TASK COMPLETION</div></div>
+      <label class="toggle-switch"><input type="checkbox" id="s-sound" onchange="saveSetting('soundOn',this.checked)"><div class="toggle-track"></div><div class="toggle-thumb"></div></label>
+    </div>
+    <div class="toggle-row">
+      <div><div class="toggle-label">🎯 Streak Reminder</div><div class="toggle-desc">DAILY STREAK ALERTS</div></div>
+      <label class="toggle-switch"><input type="checkbox" id="s-streak-remind" onchange="saveSetting('streakRemind',this.checked)"><div class="toggle-track"></div><div class="toggle-thumb"></div></label>
+    </div>
+  </div>
+
+  <!-- DISPLAY -->
+  <div class="card mb-24">
+    <div class="section-title">🎨 Display</div>
+    <div class="toggle-row">
+      <div><div class="toggle-label">💀 Creepy Mode</div><div class="toggle-desc">DARKER, MORE INTENSE THEME</div></div>
+      <label class="toggle-switch"><input type="checkbox" id="s-creepy" onchange="toggleCreepy(this.checked)"><div class="toggle-track"></div><div class="toggle-thumb"></div></label>
+    </div>
+    <div class="toggle-row">
+      <div><div class="toggle-label">⚡ Reduced Motion</div><div class="toggle-desc">DISABLE HEAVY ANIMATIONS</div></div>
+      <label class="toggle-switch"><input type="checkbox" id="s-motion" onchange="saveSetting('reducedMotion',this.checked)"><div class="toggle-track"></div><div class="toggle-thumb"></div></label>
+    </div>
+  </div>
+
+  <!-- POMODORO DEFAULTS -->
+  <div class="card mb-24">
+    <div class="section-title">⏱️ Timer Defaults</div>
+    <div class="grid-2">
+      <div class="input-group"><label>Focus Duration (min)</label><input type="number" class="input-field" id="s-focus" value="25" min="1" max="120"></div>
+      <div class="input-group"><label>Break Duration (min)</label><input type="number" class="input-field" id="s-break" value="5" min="1" max="60"></div>
+    </div>
+    <div class="input-group"><label>Long Break (min)</label><input type="number" class="input-field" id="s-longbreak" value="15" min="5" max="120"></div>
+    <button class="btn btn-gold btn-sm mt-8" onclick="saveTimerSettings()">💾 Save Timer Settings</button>
+  </div>
+
+  <!-- NOTIFICATIONS -->
+  <div class="card mb-24">
+    <div class="section-title">🔔 Notifications</div>
+    <div class="toggle-row">
+      <div><div class="toggle-label">📋 Daily Reminder</div><div class="toggle-desc">REMIND TO CHECK IN DAILY</div></div>
+      <label class="toggle-switch"><input type="checkbox" id="s-daily-remind" onchange="saveSetting('dailyRemind',this.checked)"><div class="toggle-track"></div><div class="toggle-thumb"></div></label>
+    </div>
+    <div class="input-group mt-16">
+      <label>Daily Reminder Time</label>
+      <input type="time" class="input-field" id="s-remind-time" value="08:00">
+    </div>
+    <button class="btn btn-ghost btn-sm mt-8" onclick="requestNotifPermission()">🔔 Enable Browser Notifications</button>
+  </div>
+
+  <!-- DATA MANAGEMENT -->
+  <div class="card mb-24">
+    <div class="section-title">💾 Data Management</div>
+    <div style="display:flex;flex-direction:column;gap:10px;">
+      <button class="btn btn-ghost" onclick="exportData()">📤 Export All Data (JSON)</button>
+      <button class="btn btn-ghost" onclick="document.getElementById('import-file').click()">📥 Import Data (JSON)</button>
+      <input type="file" id="import-file" accept=".json" style="display:none;" onchange="importData(this)">
+      <div style="font-family:var(--font-hud);font-size:10px;color:var(--text3);" id="data-size"></div>
+    </div>
+  </div>
+
+  <!-- DANGER ZONE -->
+  <div class="card card-red">
+    <div class="section-title" style="color:var(--crimson);">⚠️ Danger Zone</div>
+    <div style="display:flex;flex-direction:column;gap:10px;">
+      <button class="btn btn-red" onclick="clearRoutines()">🗑️ Clear All Routines</button>
+      <button class="btn btn-red" onclick="clearTasks()">🗑️ Clear All Tasks</button>
+      <button class="btn btn-red" onclick="fullReset()">💣 FULL RESET (Irreversible)</button>
+    </div>
+  </div>
+
+</div>
+</main>
+</div>
+<script src="shared.js"></script>
+<script src="nav.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  const s = TH.getSettings();
+  document.getElementById('s-grind').checked = !!s.grindMode;
+  document.getElementById('s-auto').checked = !!s.autoMode;
+  document.getElementById('s-sound').checked = s.soundOn !== false;
+  document.getElementById('s-creepy').checked = !!s.creepyMode;
+  document.getElementById('s-motion').checked = !!s.reducedMotion;
+  document.getElementById('s-daily-remind').checked = !!s.dailyRemind;
+  document.getElementById('s-streak-remind').checked = !!s.streakRemind;
+
+  const ts = TH.get('timer_settings', {focus:25,break:5,longBreak:15});
+  document.getElementById('s-focus').value = ts.focus;
+  document.getElementById('s-break').value = ts.break;
+  document.getElementById('s-longbreak').value = ts.longBreak;
+
+  // Data size
+  let size = 0;
+  Object.keys(localStorage).filter(k=>k.startsWith('th_')).forEach(k=>{size+=localStorage.getItem(k).length;});
+  document.getElementById('data-size').textContent = `Storage used: ~${(size/1024).toFixed(1)} KB`;
+
+  if (s.creepyMode) document.body.style.filter='hue-rotate(15deg) saturate(1.3)';
+});
+
+function saveSetting(key, val) {
+  const s = TH.getSettings();
+  s[key] = val;
+  TH.saveSettings(s);
+  toast(`${key} ${val?'enabled':'disabled'}`, 'info');
+}
+
+function toggleCreepy(on) {
+  saveSetting('creepyMode', on);
+  document.body.style.filter = on ? 'hue-rotate(15deg) saturate(1.3)' : '';
+}
+
+function saveTimerSettings() {
+  TH.set('timer_settings', {
+    focus: parseInt(document.getElementById('s-focus').value)||25,
+    break: parseInt(document.getElementById('s-break').value)||5,
+    longBreak: parseInt(document.getElementById('s-longbreak').value)||15,
+  });
+  toast('Timer settings saved!','success');
+}
+
+function exportData() {
+  const data = {};
+  Object.keys(localStorage).filter(k=>k.startsWith('th_')).forEach(k=>{ data[k] = localStorage.getItem(k); });
+  const blob = new Blob([JSON.stringify(data,null,2)], {type:'application/json'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `trackHot_backup_${todayStr()}.json`;
+  a.click();
+  toast('Data exported!','success');
+}
+
+function importData(input) {
+  const file = input.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    try {
+      const data = JSON.parse(e.target.result);
+      Object.entries(data).forEach(([k,v])=>localStorage.setItem(k,v));
+      toast('Data imported! Reload to apply.','success');
+    } catch { toast('Invalid JSON file','error'); }
+  };
+  reader.readAsText(file);
+}
+
+function requestNotifPermission() {
+  if ('Notification' in window) {
+    Notification.requestPermission().then(p=>toast(p==='granted'?'Notifications enabled!':'Permission denied',p==='granted'?'success':'error'));
+  } else toast('Notifications not supported','warning');
+}
+
+function clearRoutines() { if(confirmAction('Clear all routines?')){TH.saveRoutines([]);toast('Routines cleared','info');} }
+function clearTasks() { if(confirmAction('Clear all tasks?')){Object.keys(localStorage).filter(k=>k.startsWith('th_tasks_')).forEach(k=>localStorage.removeItem(k));toast('Tasks cleared','info');} }
+function fullReset() {
+  if (!confirmAction('⚠️ FULL RESET? Everything will be deleted!')) return;
+  if (!confirmAction('Last chance — are you 100% sure?')) return;
+  Object.keys(localStorage).filter(k=>k.startsWith('th_')).forEach(k=>localStorage.removeItem(k));
+  toast('Reset complete.','info');
+  setTimeout(()=>window.location.href='index.html',1500);
+}
+</script>
+</body>
+</html>

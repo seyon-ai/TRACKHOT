@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Auto Mode — TRACK HOT 🔥</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="bg-canvas"></canvas>
+<div class="wrapper">
+<main class="page">
+<div class="page-inner">
+  <div class="page-title">AUTO MODE</div>
+  <div class="page-sub">Let The System Build Your Day — You Just Execute</div>
+
+  <!-- STATUS -->
+  <div class="card mb-24" style="text-align:center;padding:40px;">
+    <div style="font-size:64px;margin-bottom:16px;animation:spin-slow 6s linear infinite;" id="auto-icon">🤖</div>
+    <div style="font-family:var(--font-display);font-size:32px;letter-spacing:4px;color:var(--gold);" id="auto-status">AUTO MODE OFF</div>
+    <div style="font-family:var(--font-hud);font-size:11px;color:var(--text3);margin:12px 0 28px;">SYSTEM WILL AUTO-BUILD YOUR DAILY SCHEDULE BASED ON YOUR GOALS</div>
+    <label class="toggle-switch" style="position:relative;display:inline-flex;width:80px;height:40px;cursor:pointer;">
+      <input type="checkbox" id="auto-toggle" style="opacity:0;width:0;height:0;" onchange="toggleAutoMode(this.checked)">
+      <div id="auto-track" style="position:absolute;inset:0;background:var(--dark4);border-radius:20px;border:2px solid rgba(255,215,0,.3);transition:.3s;"></div>
+      <div id="auto-thumb" style="position:absolute;top:4px;left:4px;width:28px;height:28px;background:var(--text3);border-radius:50%;transition:.3s;"></div>
+    </label>
+  </div>
+
+  <!-- GOALS INPUT FOR AUTO -->
+  <div class="card mb-24">
+    <div class="section-title">🎯 Auto-Plan Inputs</div>
+    <div class="input-group"><label>Wake Up Time</label><input type="time" class="input-field" id="a-wake" value="05:30"></div>
+    <div class="input-group"><label>Sleep Time</label><input type="time" class="input-field" id="a-sleep" value="23:00"></div>
+    <div class="input-group"><label>Top Priority Today</label>
+      <select class="input-field" id="a-priority">
+        <option value="work">💼 Work / Business</option>
+        <option value="study">📚 Study</option>
+        <option value="fitness">💪 Fitness</option>
+        <option value="balance">⚖️ Balance</option>
+        <option value="grind">🔥 Pure Grind</option>
+      </select>
+    </div>
+    <div class="input-group"><label>Energy Level Today</label>
+      <select class="input-field" id="a-energy">
+        <option value="high">🔥 High Energy</option>
+        <option value="medium">⚡ Medium Energy</option>
+        <option value="low">😴 Low Energy (Recovery Day)</option>
+      </select>
+    </div>
+    <div class="input-group"><label>Available Hours Today</label><input type="number" class="input-field" id="a-hours" value="8" min="1" max="18"></div>
+    <button class="btn btn-gold btn-lg w-full mt-8" onclick="generateAutoSchedule()">🤖 Generate My Day</button>
+  </div>
+
+  <!-- AUTO GENERATED SCHEDULE -->
+  <div id="auto-schedule-wrap" style="display:none;">
+    <div class="section-title">📅 Your Auto-Generated Schedule</div>
+    <div class="card mb-24">
+      <div id="auto-schedule-list" style="display:flex;flex-direction:column;gap:10px;"></div>
+      <div style="display:flex;gap:10px;margin-top:20px;">
+        <button class="btn btn-gold" onclick="applyAutoSchedule()">✅ Apply This Schedule</button>
+        <button class="btn btn-ghost" onclick="generateAutoSchedule()">🔄 Regenerate</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- AUTO HABITS -->
+  <div class="card mb-24">
+    <div class="section-title">⚡ Auto-Suggest Habits</div>
+    <div style="font-size:13px;color:var(--text2);margin-bottom:16px;">Based on your goals, these habits are recommended:</div>
+    <div id="auto-habits-suggest" class="grid-2"></div>
+    <button class="btn btn-gold btn-sm mt-16" onclick="addAllSuggestedHabits()">+ Add All Suggested Habits</button>
+  </div>
+
+</div>
+</main>
+</div>
+<script src="shared.js"></script>
+<script src="nav.js"></script>
+<script>
+const AUTO_TEMPLATES = {
+  work: [
+    {time:'05:30',dur:30,title:'Morning Ritual',cat:'personal'},
+    {time:'06:00',dur:60,title:'Workout',cat:'workout'},
+    {time:'07:30',dur:30,title:'Breakfast & Plan',cat:'meal'},
+    {time:'08:00',dur:120,title:'Deep Work Block 1',cat:'work'},
+    {time:'10:00',dur:15,title:'Break + Walk',cat:'rest'},
+    {time:'10:15',dur:90,title:'Deep Work Block 2',cat:'work'},
+    {time:'12:00',dur:45,title:'Lunch',cat:'meal'},
+    {time:'13:00',dur:120,title:'Work Block 3',cat:'work'},
+    {time:'15:00',dur:30,title:'Review & Emails',cat:'work'},
+    {time:'15:30',dur:90,title:'Creative / Side Project',cat:'work'},
+    {time:'17:00',dur:30,title:'Exercise / Walk',cat:'workout'},
+    {time:'20:00',dur:60,title:'Learning / Reading',cat:'study'},
+    {time:'21:30',dur:30,title:'Journal & Reflection',cat:'personal'},
+    {time:'22:30',dur:30,title:'Night Routine',cat:'personal'},
+  ],
+  study: [
+    {time:'05:00',dur:60,title:'Morning Workout',cat:'workout'},
+    {time:'07:00',dur:180,title:'Study Block 1 (Pomodoro)',cat:'study'},
+    {time:'10:00',dur:30,title:'Break',cat:'rest'},
+    {time:'10:30',dur:120,title:'Study Block 2',cat:'study'},
+    {time:'13:00',dur:60,title:'Lunch & Rest',cat:'meal'},
+    {time:'14:00',dur:120,title:'Study Block 3',cat:'study'},
+    {time:'16:00',dur:30,title:'Review Notes',cat:'study'},
+    {time:'19:00',dur:60,title:'Practice / Problems',cat:'study'},
+    {time:'21:00',dur:30,title:'Journal',cat:'personal'},
+  ],
+  fitness: [
+    {time:'05:00',dur:90,title:'Main Workout',cat:'workout'},
+    {time:'07:30',dur:30,title:'Nutrition Prep',cat:'meal'},
+    {time:'09:00',dur:60,title:'Skill Practice',cat:'study'},
+    {time:'12:00',dur:30,title:'Lunch + Supplements',cat:'meal'},
+    {time:'16:00',dur:60,title:'Evening Training',cat:'workout'},
+    {time:'20:00',dur:45,title:'Mobility / Stretch',cat:'workout'},
+    {time:'21:00',dur:30,title:'Meal Prep Tomorrow',cat:'meal'},
+  ],
+  grind: [
+    {time:'04:00',dur:30,title:'Wake Up Ritual',cat:'personal'},
+    {time:'04:30',dur:60,title:'Workout',cat:'workout'},
+    {time:'06:00',dur:180,title:'Deep Grind Block 1',cat:'work'},
+    {time:'09:00',dur:15,title:'Fuel Up',cat:'meal'},
+    {time:'09:15',dur:180,title:'Deep Grind Block 2',cat:'work'},
+    {time:'12:30',dur:30,title:'Lunch',cat:'meal'},
+    {time:'13:00',dur:180,title:'Deep Grind Block 3',cat:'work'},
+    {time:'16:00',dur:60,title:'Physical Reset',cat:'workout'},
+    {time:'17:00',dur:180,title:'Grind Block 4',cat:'work'},
+    {time:'20:00',dur:60,title:'Learning',cat:'study'},
+    {time:'21:30',dur:30,title:'Journal + Plan Tomorrow',cat:'personal'},
+  ],
+};
+
+const SUGGESTED_HABITS = [
+  {name:'Morning Workout',icon:'💪',cat:'health'},
+  {name:'Read 30 Pages',icon:'📚',cat:'mind'},
+  {name:'Meditate 10 Min',icon:'🧘',cat:'spiritual'},
+  {name:'Cold Shower',icon:'🚿',cat:'health'},
+  {name:'No Social Media Before 12PM',icon:'📵',cat:'mind'},
+  {name:'Drink 3L Water',icon:'💧',cat:'health'},
+  {name:'Journal Entry',icon:'📝',cat:'mind'},
+  {name:'Review Goals',icon:'🎯',cat:'work'},
+];
+
+let generatedSchedule = [];
+
+function toggleAutoMode(on) {
+  const s = TH.getSettings();
+  s.autoMode = on;
+  TH.saveSettings(s);
+  document.getElementById('auto-status').textContent = on ? 'AUTO MODE ON' : 'AUTO MODE OFF';
+  document.getElementById('auto-track').style.background = on ? 'linear-gradient(90deg,var(--gold3),var(--gold))' : 'var(--dark4)';
+  document.getElementById('auto-thumb').style.transform = on ? 'translateX(40px)' : '';
+  document.getElementById('auto-thumb').style.background = on ? '#000' : 'var(--text3)';
+  toast(on ? '🤖 Auto Mode ON — generating your day...' : 'Auto Mode OFF', on?'success':'info');
+  if (on) generateAutoSchedule();
+}
+
+function generateAutoSchedule() {
+  const priority = document.getElementById('a-priority').value;
+  const template = AUTO_TEMPLATES[priority] || AUTO_TEMPLATES.work;
+  generatedSchedule = template;
+  document.getElementById('auto-schedule-wrap').style.display = 'block';
+
+  const CAT_ICONS = {work:'💼',study:'📚',workout:'💪',personal:'👤',rest:'😴',meal:'🍽️'};
+  document.getElementById('auto-schedule-list').innerHTML = template.map((b,i)=>`
+    <div style="display:flex;align-items:center;gap:14px;padding:12px;background:var(--dark3);border-radius:8px;">
+      <div style="font-family:var(--font-hud);font-size:12px;color:var(--gold);min-width:48px;">${b.time}</div>
+      <div style="font-size:18px;">${CAT_ICONS[b.cat]||'📋'}</div>
+      <div style="flex:1;">
+        <div style="font-size:14px;">${b.title}</div>
+        <div style="font-family:var(--font-hud);font-size:10px;color:var(--text3);">${b.dur} min</div>
+      </div>
+    </div>`).join('');
+
+  document.getElementById('auto-schedule-list').scrollIntoView({behavior:'smooth'});
+  toast('✅ Schedule generated!','success');
+}
+
+function applyAutoSchedule() {
+  const today = todayStr();
+  const blocks = generatedSchedule.map(b => ({
+    start: b.time,
+    end: addMins(b.time, b.dur),
+    title: b.title,
+    cat: b.cat,
+    priority:'high',
+    done:false
+  }));
+  TH.set('schedule_'+today, blocks);
+  toast('✅ Schedule applied to today! Go to Scheduler →','success');
+  TH.addXP(15);
+}
+
+function addMins(time, mins) {
+  const [h,m] = time.split(':').map(Number);
+  const total = h*60+m+mins;
+  return `${String(Math.floor(total/60)%24).padStart(2,'0')}:${String(total%60).padStart(2,'0')}`;
+}
+
+function addAllSuggestedHabits() {
+  const habits = TH.getHabits();
+  let added = 0;
+  SUGGESTED_HABITS.forEach(h => {
+    if (!habits.find(ex=>ex.name===h.name)) {
+      habits.push({...h, completedDates:[], created:Date.now()});
+      added++;
+    }
+  });
+  TH.saveHabits(habits);
+  TH.addXP(added*5);
+  toast(`Added ${added} habits! +${added*5} XP`,'success');
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  const s = TH.getSettings();
+  if (s.autoMode) {
+    document.getElementById('auto-toggle').checked = true;
+    document.getElementById('auto-status').textContent = 'AUTO MODE ON';
+    document.getElementById('auto-track').style.background = 'linear-gradient(90deg,var(--gold3),var(--gold))';
+    document.getElementById('auto-thumb').style.transform = 'translateX(40px)';
+  }
+
+  // Render suggested habits
+  document.getElementById('auto-habits-suggest').innerHTML = SUGGESTED_HABITS.map(h=>`
+    <div class="card" style="display:flex;align-items:center;gap:10px;">
+      <span style="font-size:24px;">${h.icon}</span>
+      <div><div style="font-size:14px;">${h.name}</div><div style="font-family:var(--font-hud);font-size:10px;color:var(--text3);">${h.cat}</div></div>
+    </div>`).join('');
+});
+</script>
+</body>
+</html>

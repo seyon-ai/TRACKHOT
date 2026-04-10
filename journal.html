@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Journal — TRACK HOT 🔥</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="bg-canvas"></canvas>
+<div class="wrapper">
+<main class="page">
+<div class="page-inner">
+
+  <div class="page-title">JOURNAL</div>
+  <div class="page-sub">Reflect. Grow. Conquer.</div>
+
+  <!-- WRITE SECTION -->
+  <div class="card mb-24">
+    <div class="section-title">✍️ Today's Entry — <span id="entry-date" style="color:var(--text2);font-size:11px;"></span></div>
+
+    <div class="grid-2 mb-16">
+      <div class="input-group">
+        <label>Mood (1–10)</label>
+        <input type="range" id="j-mood" min="1" max="10" value="7" oninput="document.getElementById('mood-display').textContent=this.value;updateMoodEmoji();" style="width:100%;accent-color:var(--gold);cursor:pointer;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-top:4px;">
+          <span style="font-family:var(--font-hud);font-size:22px;" id="mood-emoji">😐</span>
+          <span style="font-family:var(--font-hud);font-size:20px;color:var(--gold);" id="mood-display">7</span>
+        </div>
+      </div>
+      <div class="input-group">
+        <label>Energy Level (1–10)</label>
+        <input type="range" id="j-energy" min="1" max="10" value="7" oninput="document.getElementById('energy-display').textContent=this.value" style="width:100%;accent-color:var(--crimson);cursor:pointer;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-top:4px;">
+          <span style="font-family:var(--font-hud);font-size:22px;">⚡</span>
+          <span style="font-family:var(--font-hud);font-size:20px;color:var(--crimson);" id="energy-display">7</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- PROMPTS -->
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;">
+      <span style="font-family:var(--font-hud);font-size:10px;letter-spacing:1px;color:var(--text3);">PROMPTS:</span>
+      <button class="btn btn-ghost btn-sm" onclick="addPrompt('What did I accomplish today?')">Wins</button>
+      <button class="btn btn-ghost btn-sm" onclick="addPrompt('What should I improve tomorrow?')">Improve</button>
+      <button class="btn btn-ghost btn-sm" onclick="addPrompt('What am I grateful for?')">Gratitude</button>
+      <button class="btn btn-ghost btn-sm" onclick="addPrompt('What is my main focus for tomorrow?')">Tomorrow</button>
+    </div>
+
+    <div class="input-group">
+      <label>What's on your mind?</label>
+      <textarea class="input-field" id="j-content" rows="8" placeholder="Pour your thoughts here. No judgment. Just truth..."></textarea>
+    </div>
+
+    <div class="input-group">
+      <label>3 Wins Today 🏆</label>
+      <textarea class="input-field" id="j-wins" rows="3" placeholder="1. &#10;2. &#10;3."></textarea>
+    </div>
+
+    <div class="input-group">
+      <label>3 Gratitudes 🙏</label>
+      <textarea class="input-field" id="j-gratitude" rows="3" placeholder="1. &#10;2. &#10;3."></textarea>
+    </div>
+
+    <div class="input-group">
+      <label>Tomorrow's Top Goal 🎯</label>
+      <input class="input-field" id="j-tomorrow" placeholder="The ONE thing I must do tomorrow...">
+    </div>
+
+    <button class="btn btn-gold btn-lg w-full mt-16" onclick="saveEntry()">💾 Save Entry</button>
+  </div>
+
+  <!-- PAST ENTRIES -->
+  <div class="section-title">📚 Past Entries (<span id="entry-count">0</span>)</div>
+  <div id="journal-list" style="display:flex;flex-direction:column;gap:16px;"></div>
+
+</div>
+</main>
+</div>
+
+<script src="shared.js"></script>
+<script src="nav.js"></script>
+<script>
+const MOOD_EMOJIS=['😞','😔','😟','😐','🙂','😊','😃','😄','🤩','🔥'];
+
+document.addEventListener('DOMContentLoaded',()=>{
+  document.getElementById('entry-date').textContent = new Date().toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric',year:'numeric'});
+  renderJournal();
+
+  // Pre-fill today's entry if exists
+  const journal = TH.getJournal();
+  const today = journal.find(e => e.date===todayStr());
+  if (today) {
+    document.getElementById('j-mood').value = today.mood;
+    document.getElementById('mood-display').textContent = today.mood;
+    document.getElementById('j-energy').value = today.energy;
+    document.getElementById('energy-display').textContent = today.energy;
+    document.getElementById('j-content').value = today.content||'';
+    document.getElementById('j-wins').value = today.wins||'';
+    document.getElementById('j-gratitude').value = today.gratitude||'';
+    document.getElementById('j-tomorrow').value = today.tomorrow||'';
+    updateMoodEmoji();
+  }
+});
+
+function updateMoodEmoji(){
+  const v = parseInt(document.getElementById('j-mood').value);
+  document.getElementById('mood-emoji').textContent = MOOD_EMOJIS[v-1]||'😐';
+}
+
+function addPrompt(p){
+  const ta=document.getElementById('j-content');
+  ta.value += (ta.value ? '\n\n' : '') + p + '\n';
+  ta.focus();
+}
+
+function saveEntry(){
+  const journal = TH.getJournal();
+  const today = todayStr();
+  const entry = {
+    date:today,
+    mood:parseInt(document.getElementById('j-mood').value),
+    energy:parseInt(document.getElementById('j-energy').value),
+    content:document.getElementById('j-content').value,
+    wins:document.getElementById('j-wins').value,
+    gratitude:document.getElementById('j-gratitude').value,
+    tomorrow:document.getElementById('j-tomorrow').value,
+    timestamp:Date.now()
+  };
+  const idx=journal.findIndex(e=>e.date===today);
+  if(idx>-1) journal[idx]=entry;
+  else journal.unshift(entry);
+  TH.set('journal',journal.slice(0,500));
+  TH.addXP(20);
+  toast('Journal entry saved! +20 XP 📝','success');
+  playSuccess();
+  renderJournal();
+}
+
+function renderJournal(){
+  const journal=TH.getJournal();
+  document.getElementById('entry-count').textContent=journal.length;
+  const el=document.getElementById('journal-list');
+  if(!journal.length){el.innerHTML='<div style="color:var(--text3);text-align:center;padding:40px;">No entries yet. Start writing!</div>';return;}
+  el.innerHTML=journal.slice(0,20).map((e,i)=>`
+    <div class="card">
+      <div class="flex-between mb-8">
+        <div>
+          <span style="font-family:var(--font-hud);font-size:11px;color:var(--gold);">${formatDate(e.date)}</span>
+        </div>
+        <div style="display:flex;gap:12px;">
+          <span style="font-size:18px;" title="Mood">${MOOD_EMOJIS[(e.mood||5)-1]} ${e.mood}/10</span>
+          <span style="font-family:var(--font-hud);font-size:11px;color:var(--crimson);">⚡${e.energy}/10</span>
+          <button onclick="deleteEntry(${i})" style="background:none;border:none;color:var(--text3);cursor:pointer;">✕</button>
+        </div>
+      </div>
+      ${e.content?`<div style="font-size:14px;color:var(--text2);line-height:1.6;max-height:80px;overflow:hidden;position:relative;"><div style="position:absolute;bottom:0;left:0;right:0;height:30px;background:linear-gradient(transparent,var(--panel));"></div>${e.content.substring(0,200)}${e.content.length>200?'...':''}</div>`:''}
+      ${e.wins?`<div style="font-size:12px;color:var(--green);margin-top:8px;">🏆 ${e.wins.split('\n').filter(Boolean)[0]||''}</div>`:''}
+    </div>`).join('');
+}
+
+function deleteEntry(i){
+  if(!confirmAction('Delete this journal entry?'))return;
+  const j=TH.getJournal();j.splice(i,1);TH.set('journal',j);renderJournal();
+}
+</script>
+</body>
+</html>

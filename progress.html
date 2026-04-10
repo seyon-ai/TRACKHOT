@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Progress — TRACK HOT 🔥</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="bg-canvas"></canvas>
+<div class="wrapper">
+<main class="page">
+<div class="page-inner">
+
+  <div class="page-title">PROGRESS</div>
+  <div class="page-sub">Track Every Victory. Measure The Grind.</div>
+
+  <!-- TOP STATS -->
+  <div class="grid-4 mb-24" id="prog-stats"></div>
+
+  <!-- MOOD CHART -->
+  <div class="card mb-24">
+    <div class="section-title">😊 Mood History (Last 30 Days)</div>
+    <div style="position:relative;height:140px;display:flex;align-items:flex-end;gap:4px;" id="mood-chart"></div>
+    <div style="display:flex;justify-content:space-between;font-family:var(--font-hud);font-size:9px;color:var(--text3);margin-top:6px;"><span>30 days ago</span><span>Today</span></div>
+  </div>
+
+  <!-- HABIT COMPLETION CHART -->
+  <div class="card mb-24">
+    <div class="section-title">⚡ Habit Completion (Last 14 Days)</div>
+    <div style="position:relative;height:140px;display:flex;align-items:flex-end;gap:6px;" id="habit-chart"></div>
+    <div style="display:flex;justify-content:space-between;font-family:var(--font-hud);font-size:9px;color:var(--text3);margin-top:6px;"><span>14 days ago</span><span>Today</span></div>
+  </div>
+
+  <!-- XP OVER TIME -->
+  <div class="card mb-24">
+    <div class="section-title">⭐ XP Progress</div>
+    <div class="flex-between mb-8">
+      <div style="font-family:var(--font-hud);font-size:28px;color:var(--gold);" id="total-xp">0</div>
+      <div style="text-align:right;">
+        <div style="font-family:var(--font-hud);font-size:11px;color:var(--text2);" id="xp-level-prog">Level 1</div>
+        <div style="font-family:var(--font-hud);font-size:10px;color:var(--text3);" id="xp-next-prog"></div>
+      </div>
+    </div>
+    <div class="progress-wrap mb-8" style="height:12px;"><div class="progress-fill" id="xp-prog-bar" style="width:0%;height:100%;"></div></div>
+  </div>
+
+  <!-- GOALS PROGRESS -->
+  <div class="card mb-24">
+    <div class="section-title">🎯 Goals Overview</div>
+    <div id="goals-prog-list" style="display:flex;flex-direction:column;gap:14px;"></div>
+  </div>
+
+  <!-- GRIND HOURS WEEK -->
+  <div class="card mb-24">
+    <div class="section-title">💪 Grind Sessions (Last 7 Days)</div>
+    <div style="display:flex;gap:8px;align-items:flex-end;height:120px;" id="grind-chart"></div>
+    <div style="display:flex;gap:8px;margin-top:6px;" id="grind-labels"></div>
+  </div>
+
+</div>
+</main>
+</div>
+
+<script src="shared.js"></script>
+<script src="nav.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded',()=>{
+  renderProgStats();
+  renderMoodChart();
+  renderHabitChart();
+  renderXPProgress();
+  renderGoalsProgress();
+  renderGrindChart();
+});
+
+function renderProgStats(){
+  const streak=TH.getStreak();
+  const stats=TH.getStats();
+  const habits=TH.getHabits();
+  const goals=TH.getGoals();
+  const boxes=[
+    {n:streak.current,l:'🔥 Current Streak',sub:`Best: ${streak.best}`},
+    {n:stats.tasksCompleted||0,l:'✅ Tasks Done',sub:'All time'},
+    {n:stats.grindMinutes||0,l:'💪 Grind Mins',sub:'Total focus'},
+    {n:goals.filter(g=>g.completed).length+'/'+goals.length,l:'🎯 Goals',sub:'Completed'},
+  ];
+  document.getElementById('prog-stats').innerHTML=boxes.map(b=>`
+    <div class="stat-box">
+      <div class="stat-number">${b.n}</div>
+      <div class="stat-label">${b.l}</div>
+      <div style="font-family:var(--font-hud);font-size:9px;color:var(--text3);margin-top:4px;">${b.sub}</div>
+    </div>`).join('');
+}
+
+function renderMoodChart(){
+  const journal=TH.getJournal();
+  const days=[];
+  for(let i=29;i>=0;i--){const d=new Date();d.setDate(d.getDate()-i);days.push(d.toISOString().split('T')[0]);}
+  const el=document.getElementById('mood-chart');
+  el.innerHTML=days.map(ds=>{
+    const e=journal.find(j=>j.date===ds);
+    const mood=e?e.mood:0;
+    const h=mood?Math.round((mood/10)*120):4;
+    return `<div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;">
+      <div title="${ds}: ${mood||'No entry'}" style="width:100%;border-radius:3px 3px 0 0;background:${mood?`hsl(${mood*12},80%,50%)`:'rgba(255,255,255,.05)'};height:${h}px;transition:height .4s;"></div>
+    </div>`;
+  }).join('');
+}
+
+function renderHabitChart(){
+  const habits=TH.getHabits();
+  const days=[];
+  for(let i=13;i>=0;i--){const d=new Date();d.setDate(d.getDate()-i);days.push(d.toISOString().split('T')[0]);}
+  const el=document.getElementById('habit-chart');
+  el.innerHTML=days.map(ds=>{
+    const done=habits.filter(h=>(h.completedDates||[]).includes(ds)).length;
+    const pct=habits.length?done/habits.length:0;
+    const h=Math.round(pct*120)||4;
+    return `<div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;">
+      <div title="${ds}: ${done}/${habits.length}" style="width:100%;border-radius:3px 3px 0 0;background:linear-gradient(0deg,var(--green2),var(--green));height:${h}px;"></div>
+    </div>`;
+  }).join('');
+}
+
+function renderXPProgress(){
+  const stats=TH.getStats();
+  const xp=stats.xp||0;
+  document.getElementById('total-xp').textContent=xp+' XP';
+  const lv=getXPLevel(xp);
+  document.getElementById('xp-level-prog').textContent=`Level ${lv.cur.lvl}: ${lv.cur.name}`;
+  if(lv.nxt){
+    const pct=((xp-lv.cur.xp)/(lv.nxt.xp-lv.cur.xp))*100;
+    document.getElementById('xp-prog-bar').style.width=Math.min(pct,100)+'%';
+    document.getElementById('xp-next-prog').textContent=`${lv.nxt.xp-xp} XP to ${lv.nxt.name}`;
+  } else {
+    document.getElementById('xp-prog-bar').style.width='100%';
+    document.getElementById('xp-next-prog').textContent='MAX LEVEL';
+  }
+}
+
+function renderGoalsProgress(){
+  const goals=TH.getGoals().filter(g=>!g.completed).slice(0,6);
+  const el=document.getElementById('goals-prog-list');
+  if(!goals.length){el.innerHTML='<div style="color:var(--text3);font-size:13px;">No active goals. <a href="goals.html" style="color:var(--gold);">Set some goals →</a></div>';return;}
+  el.innerHTML=goals.map(g=>`
+    <div>
+      <div class="flex-between mb-6">
+        <span style="font-size:14px;">${g.title}</span>
+        <span style="font-family:var(--font-hud);font-size:11px;color:var(--gold);">${g.progress||0}%</span>
+      </div>
+      <div class="progress-wrap" style="height:6px;"><div class="progress-fill" style="width:${g.progress||0}%;height:100%;"></div></div>
+    </div>`).join('');
+}
+
+function renderGrindChart(){
+  const sessions=TH.getGrindSessions();
+  const days=[],labels=[];
+  const dayNames=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+  for(let i=6;i>=0;i--){const d=new Date();d.setDate(d.getDate()-i);days.push(d.toISOString().split('T')[0]);labels.push(dayNames[d.getDay()]);}
+  const el=document.getElementById('grind-chart');
+  const lel=document.getElementById('grind-labels');
+  const maxMins=Math.max(...days.map(ds=>sessions.filter(s=>s.date?.startsWith(ds)).reduce((a,s)=>a+(s.minutes||0),0)),1);
+  el.innerHTML=days.map((ds,i)=>{
+    const mins=sessions.filter(s=>s.date?.startsWith(ds)).reduce((a,s)=>a+(s.minutes||0),0);
+    const h=Math.round((mins/maxMins)*110)||4;
+    return `<div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;">
+      <div style="font-family:var(--font-hud);font-size:9px;color:var(--crimson);margin-bottom:4px;">${mins||''}</div>
+      <div title="${ds}: ${mins} min" style="width:100%;border-radius:4px 4px 0 0;background:linear-gradient(0deg,var(--blood),var(--crimson));height:${h}px;"></div>
+    </div>`;
+  }).join('');
+  lel.innerHTML=labels.map(l=>`<div style="flex:1;text-align:center;font-family:var(--font-hud);font-size:9px;color:var(--text3);">${l}</div>`).join('');
+}
+</script>
+</body>
+</html>

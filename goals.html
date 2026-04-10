@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Goals — TRACK HOT 🔥</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="bg-canvas"></canvas>
+<div class="wrapper">
+<main class="page">
+<div class="page-inner">
+
+  <div class="page-title">GOALS</div>
+  <div class="page-sub">Set Targets. Hunt Them Down. Win.</div>
+
+  <div style="display:flex;gap:12px;margin-bottom:32px;flex-wrap:wrap;">
+    <button class="btn btn-gold" onclick="openModal('add-goal-modal')">+ New Goal</button>
+    <button class="btn btn-ghost" onclick="filterGoals('all')">All</button>
+    <button class="btn btn-ghost" onclick="filterGoals('active')">Active</button>
+    <button class="btn btn-ghost" onclick="filterGoals('completed')">Done</button>
+  </div>
+
+  <!-- GOALS STATS -->
+  <div class="grid-4 mb-24">
+    <div class="stat-box"><div class="stat-number" id="g-total">0</div><div class="stat-label">Total Goals</div></div>
+    <div class="stat-box"><div class="stat-number" id="g-active">0</div><div class="stat-label">Active</div></div>
+    <div class="stat-box"><div class="stat-number" id="g-done">0</div><div class="stat-label">Completed</div></div>
+    <div class="stat-box"><div class="stat-number" id="g-rate">0%</div><div class="stat-label">Success Rate</div></div>
+  </div>
+
+  <div id="goals-list" class="grid-auto"></div>
+
+</div>
+</main>
+</div>
+
+<!-- ADD GOAL MODAL -->
+<div class="modal-overlay" id="add-goal-modal">
+  <div class="modal-box">
+    <button class="modal-close" onclick="closeModal('add-goal-modal')">✕</button>
+    <div style="font-family:var(--font-display);font-size:28px;letter-spacing:3px;color:var(--gold);margin-bottom:24px;">NEW GOAL</div>
+    <div class="input-group"><label>Goal Title *</label><input class="input-field" id="g-title" placeholder="Launch my startup, lose 20lbs..."></div>
+    <div class="input-group"><label>Description / Vision</label><textarea class="input-field" id="g-desc" placeholder="Why does this matter? Paint the vision..."></textarea></div>
+    <div class="grid-2">
+      <div class="input-group"><label>Category</label>
+        <select class="input-field" id="g-cat">
+          <option value="health">💪 Health</option>
+          <option value="financial">💰 Financial</option>
+          <option value="business">💼 Business</option>
+          <option value="personal">👤 Personal</option>
+          <option value="relationships">❤️ Relationships</option>
+          <option value="spiritual">🧘 Spiritual</option>
+          <option value="skills">🎓 Skills</option>
+        </select>
+      </div>
+      <div class="input-group"><label>Deadline</label><input type="date" class="input-field" id="g-deadline"></div>
+    </div>
+    <div class="input-group"><label>Progress Type</label>
+      <select class="input-field" id="g-ptype">
+        <option value="percent">📊 Percentage (0–100%)</option>
+        <option value="numeric">🔢 Numeric (e.g. 0/100km)</option>
+        <option value="binary">✅ Yes/No</option>
+      </select>
+    </div>
+    <div class="input-group" id="g-target-wrap"><label>Target Value</label><input type="number" class="input-field" id="g-target-val" placeholder="100"></div>
+    <div class="input-group"><label>Milestones (one per line)</label><textarea class="input-field" id="g-milestones" placeholder="Week 1: Research&#10;Week 2: Build MVP&#10;Month 1: Launch"></textarea></div>
+    <div style="display:flex;gap:10px;margin-top:24px;">
+      <button class="btn btn-gold w-full" onclick="saveGoal()">🎯 Set Goal</button>
+      <button class="btn btn-ghost" onclick="closeModal('add-goal-modal')">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<!-- UPDATE GOAL MODAL -->
+<div class="modal-overlay" id="update-goal-modal">
+  <div class="modal-box">
+    <button class="modal-close" onclick="closeModal('update-goal-modal')">✕</button>
+    <div style="font-family:var(--font-display);font-size:24px;letter-spacing:3px;color:var(--gold);margin-bottom:20px;" id="ug-title">UPDATE GOAL</div>
+    <div class="input-group"><label>Current Progress (%)</label><input type="range" id="ug-progress" min="0" max="100" value="0" oninput="document.getElementById('ug-pct').textContent=this.value+'%'" style="width:100%;accent-color:var(--gold);cursor:pointer;"></div>
+    <div style="font-family:var(--font-hud);font-size:20px;color:var(--gold);text-align:center;margin-bottom:16px;" id="ug-pct">0%</div>
+    <div class="input-group"><label>Note / Update</label><textarea class="input-field" id="ug-note" placeholder="What progress did you make?"></textarea></div>
+    <input type="hidden" id="ug-idx">
+    <div style="display:flex;gap:10px;margin-top:20px;">
+      <button class="btn btn-gold w-full" onclick="updateGoalProgress()">💾 Update</button>
+      <button class="btn btn-green" onclick="markGoalDone()">🏆 Complete!</button>
+      <button class="btn btn-red btn-sm" onclick="deleteGoal()">🗑</button>
+    </div>
+  </div>
+</div>
+
+<script src="shared.js"></script>
+<script src="nav.js"></script>
+<script>
+let currentFilter = 'all';
+const CAT_COLORS = { health:'#FF3333', financial:'#FFD700', business:'#00FF88', personal:'#9B59B6', relationships:'#FF69B4', spiritual:'#00E5FF', skills:'#FFA500' };
+const CAT_ICONS  = { health:'💪', financial:'💰', business:'💼', personal:'👤', relationships:'❤️', spiritual:'🧘', skills:'🎓' };
+
+function renderGoals() {
+  const all = TH.getGoals();
+  const goals = currentFilter==='all' ? all : currentFilter==='completed' ? all.filter(g=>g.completed) : all.filter(g=>!g.completed);
+
+  document.getElementById('g-total').textContent = all.length;
+  const done = all.filter(g=>g.completed).length;
+  document.getElementById('g-active').textContent = all.length - done;
+  document.getElementById('g-done').textContent = done;
+  document.getElementById('g-rate').textContent = all.length ? Math.round((done/all.length)*100)+'%' : '0%';
+
+  const el = document.getElementById('goals-list');
+  if (!goals.length) { el.innerHTML=`<div style="text-align:center;padding:60px;grid-column:1/-1;"><div style="font-size:64px;">🎯</div><div style="color:var(--text3);margin-top:16px;font-family:var(--font-hud);font-size:12px;">NO GOALS SET YET<br><br>What do you want to conquer?</div></div>`; return; }
+
+  el.innerHTML = goals.map((g) => {
+    const realIdx = all.indexOf(g);
+    const pct = g.progress || 0;
+    const dline = g.deadline ? new Date(g.deadline) : null;
+    const daysLeft = dline ? Math.ceil((dline-Date.now())/86400000) : null;
+    const color = CAT_COLORS[g.category] || 'var(--gold)';
+    return `
+    <div class="card ${g.completed?'card-green':''}" style="border-left:3px solid ${color};cursor:pointer;" onclick="openUpdateGoal(${realIdx})">
+      <div class="flex-between mb-8">
+        <span style="font-size:24px;">${CAT_ICONS[g.category]||'🎯'}</span>
+        ${g.completed?'<span class="badge badge-green">✅ Done</span>':daysLeft!==null?`<span class="badge ${daysLeft<7?'badge-red':'badge-gold'}">${daysLeft}d left</span>`:''}
+      </div>
+      <div style="font-family:var(--font-hud);font-size:12px;letter-spacing:1px;color:${color};margin-bottom:6px;">${g.title}</div>
+      <div style="font-size:13px;color:var(--text2);margin-bottom:12px;line-height:1.4;">${g.description||''}</div>
+      <div class="flex-between mb-6">
+        <span style="font-family:var(--font-hud);font-size:10px;color:var(--text3);">Progress</span>
+        <span style="font-family:var(--font-hud);font-size:11px;color:${color};">${pct}%</span>
+      </div>
+      <div class="progress-wrap">
+        <div class="progress-fill" style="width:${pct}%;background:linear-gradient(90deg,${color}88,${color});"></div>
+      </div>
+      ${g.milestones?.length ? `<div style="margin-top:12px;display:flex;flex-direction:column;gap:4px;">${g.milestones.slice(0,3).map((m,mi)=>`<div style="font-size:12px;color:var(--text3);">• ${m}</div>`).join('')}</div>` : ''}
+    </div>`;
+  }).join('');
+}
+
+function filterGoals(f) { currentFilter=f; renderGoals(); }
+
+function saveGoal() {
+  const title = document.getElementById('g-title').value.trim();
+  if (!title) { toast('Enter a goal title','error'); return; }
+  const goals = TH.getGoals();
+  const milestones = document.getElementById('g-milestones').value.split('\n').map(s=>s.trim()).filter(Boolean);
+  goals.push({
+    title, description:document.getElementById('g-desc').value,
+    category:document.getElementById('g-cat').value,
+    deadline:document.getElementById('g-deadline').value,
+    progressType:document.getElementById('g-ptype').value,
+    targetVal:document.getElementById('g-target-val').value,
+    milestones, progress:0, completed:false,
+    updates:[], created:Date.now()
+  });
+  TH.saveGoals(goals);
+  closeModal('add-goal-modal');
+  TH.addXP(20);
+  toast('Goal set! +20 XP 🎯','success');
+  renderGoals();
+}
+
+function openUpdateGoal(i) {
+  const g = TH.getGoals()[i];
+  document.getElementById('ug-title').textContent = g.title;
+  document.getElementById('ug-progress').value = g.progress||0;
+  document.getElementById('ug-pct').textContent = (g.progress||0)+'%';
+  document.getElementById('ug-note').value='';
+  document.getElementById('ug-idx').value=i;
+  openModal('update-goal-modal');
+}
+
+function updateGoalProgress() {
+  const i = parseInt(document.getElementById('ug-idx').value);
+  const goals = TH.getGoals();
+  goals[i].progress = parseInt(document.getElementById('ug-progress').value);
+  if (!goals[i].updates) goals[i].updates=[];
+  goals[i].updates.unshift({ date:new Date().toISOString(), pct:goals[i].progress, note:document.getElementById('ug-note').value });
+  TH.saveGoals(goals);
+  closeModal('update-goal-modal');
+  TH.addXP(10);
+  toast('Progress updated! +10 XP','success');
+  renderGoals();
+}
+
+function markGoalDone() {
+  const i = parseInt(document.getElementById('ug-idx').value);
+  const goals = TH.getGoals();
+  goals[i].completed=true; goals[i].progress=100;
+  TH.saveGoals(goals);
+  closeModal('update-goal-modal');
+  TH.addXP(100);
+  toast('🏆 GOAL ACHIEVED! +100 XP!','success');
+  playSuccess();
+  renderGoals();
+}
+
+function deleteGoal() {
+  if (!confirmAction('Delete this goal?')) return;
+  const i = parseInt(document.getElementById('ug-idx').value);
+  const goals = TH.getGoals();
+  goals.splice(i,1);
+  TH.saveGoals(goals);
+  closeModal('update-goal-modal');
+  renderGoals();
+}
+
+document.addEventListener('DOMContentLoaded', renderGoals);
+</script>
+</body>
+</html>

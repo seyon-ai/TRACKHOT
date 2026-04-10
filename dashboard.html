@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Dashboard — TRACK HOT 🔥</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="bg-canvas"></canvas>
+<div class="wrapper">
+<main class="page">
+<div class="page-inner">
+
+  <div class="page-title">DASHBOARD</div>
+  <div class="page-sub">Your Command Center — <span id="today-date"></span></div>
+
+  <!-- TOP STATS -->
+  <div class="grid-4 mb-24" id="top-stats"></div>
+
+  <!-- XP BAR -->
+  <div class="card mb-24">
+    <div class="flex-between mb-8">
+      <div style="font-family:var(--font-hud);font-size:12px;letter-spacing:2px;color:var(--gold);">⭐ XP LEVEL: <span id="xp-level-name">Recruit</span></div>
+      <div style="font-family:var(--font-hud);font-size:11px;color:var(--text2);" id="xp-display">0 XP</div>
+    </div>
+    <div class="progress-wrap"><div class="progress-fill" id="xp-bar" style="width:0%"></div></div>
+    <div style="font-family:var(--font-hud);font-size:10px;color:var(--text3);margin-top:6px;" id="xp-next">Next: 100 XP</div>
+  </div>
+
+  <div class="grid-2 mb-24">
+    <!-- TODAY'S TASKS -->
+    <div class="card">
+      <div class="section-title">📋 Today's Tasks</div>
+      <div id="today-tasks-list" style="display:flex;flex-direction:column;gap:10px;margin-bottom:16px;max-height:300px;overflow-y:auto;"></div>
+      <div style="display:flex;gap:8px;">
+        <input class="input-field" id="new-task-input" placeholder="Add a task...">
+        <button class="btn btn-gold btn-sm" onclick="addTodayTask()">+</button>
+      </div>
+    </div>
+
+    <!-- ACTIVE ROUTINES -->
+    <div class="card">
+      <div class="section-title">⚡ Active Routines</div>
+      <div id="active-routines-list" style="display:flex;flex-direction:column;gap:10px;max-height:320px;overflow-y:auto;"></div>
+      <a href="routines.html" class="btn btn-ghost btn-sm mt-16">Manage Routines →</a>
+    </div>
+  </div>
+
+  <div class="grid-2 mb-24">
+    <!-- STREAK -->
+    <div class="card" style="text-align:center;">
+      <div class="section-title" style="justify-content:center;">🔥 Streak</div>
+      <div class="streak-icon" style="font-size:56px;" id="streak-fire">🔥</div>
+      <div class="clock-display" id="streak-count">0</div>
+      <div class="clock-label">DAYS ON FIRE</div>
+      <div style="font-family:var(--font-hud);font-size:11px;color:var(--text2);margin-top:12px;">Best: <span id="best-streak" class="text-gold">0</span> days</div>
+      <button class="btn btn-gold btn-sm mt-16" onclick="markToday()">✅ Mark Today Done</button>
+    </div>
+
+    <!-- PMO QUICK -->
+    <div class="card card-red" style="text-align:center;">
+      <div class="section-title" style="justify-content:center;">🛡️ Anti-PMO</div>
+      <div class="pmo-shield" style="margin:0 auto 12px;">🛡️</div>
+      <div class="clock-display" style="color:var(--crimson);" id="pmo-days">0</div>
+      <div class="clock-label">CLEAN DAYS</div>
+      <div class="level-badge lv-noob mt-16" id="pmo-level-badge">🌱 Noob</div>
+      <a href="pmo.html" class="btn btn-red btn-sm mt-16">Open Tracker →</a>
+    </div>
+  </div>
+
+  <!-- HABITS QUICK -->
+  <div class="card mb-24">
+    <div class="section-title">⚡ Today's Habits</div>
+    <div id="habits-quick" class="grid-auto"></div>
+    <a href="habits.html" class="btn btn-ghost btn-sm mt-16">All Habits →</a>
+  </div>
+
+  <!-- GRIND MODE CARD -->
+  <div class="card card-red mb-24" id="grind-card">
+    <div class="grind-mode-banner">
+      <div>💪</div>
+      <div>
+        <div class="grind-mode-text">GRIND MODE</div>
+        <div style="font-family:var(--font-hud);font-size:10px;letter-spacing:2px;color:var(--text2);margin-top:4px;">ACTIVATE BEAST MODE — ZERO TOLERANCE</div>
+      </div>
+      <div style="margin-left:auto;">
+        <a href="grind.html" class="btn btn-red">Enter →</a>
+      </div>
+    </div>
+  </div>
+
+</div>
+</main>
+</div>
+
+<script src="shared.js"></script>
+<script src="nav.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  document.getElementById('today-date').textContent = new Date().toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric',year:'numeric'});
+
+  loadStats();
+  loadTodayTasks();
+  loadActiveRoutines();
+  loadStreakUI();
+  loadPMOUI();
+  loadHabitsQuick();
+});
+
+function loadStats() {
+  const streak = TH.getStreak();
+  const stats = TH.getStats();
+  const pmo = TH.getPMO();
+  const habits = TH.getHabits();
+  const todayHabits = habits.filter(h => h.completedDates?.includes(todayStr())).length;
+
+  const boxes = [
+    { n: streak.current, l: '🔥 Streak', sub: `Best: ${streak.best}` },
+    { n: stats.tasksCompleted, l: '✅ Tasks Done', sub: 'All time' },
+    { n: pmo.days, l: '🛡️ Clean Days', sub: getPMOLevel(pmo.days).name },
+    { n: `${todayHabits}/${habits.length}`, l: '⚡ Habits Today', sub: 'Done' },
+  ];
+  document.getElementById('top-stats').innerHTML = boxes.map(b => `
+    <div class="stat-box">
+      <div class="stat-number">${b.n}</div>
+      <div class="stat-label">${b.l}</div>
+      <div style="font-family:var(--font-hud);font-size:9px;color:var(--text3);margin-top:4px;">${b.sub}</div>
+    </div>`).join('');
+
+  // XP
+  const xp = stats.xp || 0;
+  const lv = getXPLevel(xp);
+  document.getElementById('xp-level-name').textContent = lv.cur.name;
+  document.getElementById('xp-display').textContent = `${xp} XP`;
+  if (lv.nxt) {
+    const pct = ((xp - lv.cur.xp) / (lv.nxt.xp - lv.cur.xp)) * 100;
+    document.getElementById('xp-bar').style.width = Math.min(pct, 100) + '%';
+    document.getElementById('xp-next').textContent = `Next Level: ${lv.nxt.name} at ${lv.nxt.xp} XP`;
+  } else {
+    document.getElementById('xp-bar').style.width = '100%';
+    document.getElementById('xp-next').textContent = 'MAX LEVEL REACHED';
+  }
+}
+
+function loadTodayTasks() {
+  const tasks = TH.getTasks(todayStr());
+  const list = document.getElementById('today-tasks-list');
+  if (!tasks.length) { list.innerHTML = `<div style="color:var(--text3);font-size:13px;text-align:center;padding:20px;">No tasks yet. Add one below! 💪</div>`; return; }
+  list.innerHTML = tasks.map((t, i) => `
+    <div style="display:flex;align-items:center;gap:10px;padding:10px 12px;background:var(--dark3);border-radius:8px;border:1px solid ${t.done ? 'rgba(0,255,136,.3)' : 'rgba(255,215,0,.1)'};">
+      <input type="checkbox" ${t.done ? 'checked' : ''} onchange="toggleTask(${i})" style="accent-color:var(--gold);width:16px;height:16px;cursor:pointer;">
+      <span style="flex:1;font-size:14px;${t.done ? 'text-decoration:line-through;color:var(--text3)' : ''}">${t.text}</span>
+      <button onclick="deleteTask(${i})" style="background:none;border:none;color:var(--text3);cursor:pointer;font-size:16px;">✕</button>
+    </div>`).join('');
+}
+
+function addTodayTask() {
+  const inp = document.getElementById('new-task-input');
+  const text = inp.value.trim();
+  if (!text) return;
+  const tasks = TH.getTasks(todayStr());
+  tasks.push({ text, done: false, time: Date.now() });
+  TH.saveTasks(todayStr(), tasks);
+  inp.value = '';
+  loadTodayTasks();
+  TH.addXP(5);
+  toast('Task added! +5 XP 🔥', 'success');
+  playSuccess();
+}
+
+function toggleTask(i) {
+  const tasks = TH.getTasks(todayStr());
+  tasks[i].done = !tasks[i].done;
+  TH.saveTasks(todayStr(), tasks);
+  const s = TH.getStats();
+  if (tasks[i].done) { s.tasksCompleted++; TH.set('stats', s); TH.addXP(10); toast('Task done! +10 XP ⭐', 'success'); playSuccess(); }
+  loadTodayTasks();
+  loadStats();
+}
+
+function deleteTask(i) {
+  const tasks = TH.getTasks(todayStr());
+  tasks.splice(i, 1);
+  TH.saveTasks(todayStr(), tasks);
+  loadTodayTasks();
+}
+
+document.getElementById('new-task-input')?.addEventListener('keydown', e => { if (e.key === 'Enter') addTodayTask(); });
+
+function loadActiveRoutines() {
+  const routines = TH.getRoutines();
+  const list = document.getElementById('active-routines-list');
+  if (!routines.length) { list.innerHTML = `<div style="color:var(--text3);font-size:13px;text-align:center;padding:20px;"><a href="routines.html" style="color:var(--gold);">Create your first routine →</a></div>`; return; }
+  list.innerHTML = routines.slice(0,5).map(r => `
+    <div style="padding:12px;background:var(--dark3);border-radius:8px;border-left:3px solid var(--gold2);">
+      <div style="font-family:var(--font-hud);font-size:11px;letter-spacing:1px;color:var(--gold);">${r.name}</div>
+      <div style="font-size:12px;color:var(--text3);margin-top:4px;">${r.time || 'All day'} · ${r.tasks?.length || 0} tasks</div>
+    </div>`).join('');
+}
+
+function loadStreakUI() {
+  const s = TH.getStreak();
+  document.getElementById('streak-count').textContent = s.current;
+  document.getElementById('best-streak').textContent = s.best;
+}
+
+function markToday() {
+  updateStreak();
+  loadStreakUI();
+  TH.addXP(20);
+  toast('🔥 Day marked! Streak updated! +20 XP', 'success');
+  playSuccess();
+  loadStats();
+}
+
+function loadPMOUI() {
+  const p = TH.getPMO();
+  document.getElementById('pmo-days').textContent = p.days;
+  const lv = getPMOLevel(p.days);
+  const badge = document.getElementById('pmo-level-badge');
+  badge.textContent = `${lv.emoji} ${lv.name}`;
+  badge.className = `level-badge ${lv.class} mt-16`;
+}
+
+function loadHabitsQuick() {
+  const habits = TH.getHabits();
+  const el = document.getElementById('habits-quick');
+  if (!habits.length) { el.innerHTML = `<div style="color:var(--text3);font-size:13px;"><a href="habits.html" style="color:var(--gold);">Add habits →</a></div>`; return; }
+  el.innerHTML = habits.slice(0,8).map((h, i) => {
+    const done = h.completedDates?.includes(todayStr());
+    return `<div onclick="toggleHabitQuick(${i})" style="padding:14px;background:var(--dark3);border-radius:10px;cursor:pointer;border:1px solid ${done ? 'rgba(0,255,136,.4)' : 'rgba(255,215,0,.15)'};text-align:center;transition:all .2s;">
+      <div style="font-size:24px;">${h.icon || '⚡'}</div>
+      <div style="font-family:var(--font-hud);font-size:10px;color:${done ? 'var(--green)' : 'var(--text2)'};margin-top:6px;letter-spacing:1px;">${h.name}</div>
+      <div style="margin-top:6px;">${done ? '✅' : '⬜'}</div>
+    </div>`;
+  }).join('');
+}
+
+function toggleHabitQuick(i) {
+  const habits = TH.getHabits();
+  const today = todayStr();
+  if (!habits[i].completedDates) habits[i].completedDates = [];
+  const idx = habits[i].completedDates.indexOf(today);
+  if (idx === -1) { habits[i].completedDates.push(today); TH.addXP(15); toast(`${habits[i].name} done! +15 XP`, 'success'); playSuccess(); }
+  else habits[i].completedDates.splice(idx, 1);
+  TH.saveHabits(habits);
+  loadHabitsQuick();
+  loadStats();
+}
+</script>
+</body>
+</html>

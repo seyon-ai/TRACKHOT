@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Manual Mode — TRACK HOT 🔥</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="bg-canvas"></canvas>
+<div class="wrapper">
+<main class="page">
+<div class="page-inner">
+  <div class="page-title">MANUAL MODE</div>
+  <div class="page-sub">Full Control. Your Rules. Your System.</div>
+
+  <div style="display:flex;gap:12px;margin-bottom:32px;flex-wrap:wrap;">
+    <button class="btn btn-ghost btn-sm" onclick="showSection('tasks')">📋 Tasks</button>
+    <button class="btn btn-ghost btn-sm" onclick="showSection('routines')">⚡ Routines</button>
+    <button class="btn btn-ghost btn-sm" onclick="showSection('habits')">🔥 Habits</button>
+    <button class="btn btn-ghost btn-sm" onclick="showSection('goals')">🎯 Goals</button>
+    <button class="btn btn-ghost btn-sm" onclick="showSection('pmo')">🛡️ PMO</button>
+  </div>
+
+  <!-- MASTER CONTROL PANEL -->
+  <div class="card mb-24" style="border-color:rgba(220,20,60,.4);">
+    <div class="section-title" style="color:var(--crimson);">🎮 Master Control Panel</div>
+    <div class="grid-4" id="master-controls">
+      <button class="btn btn-gold" onclick="markAllHabits()">✅ Mark All Habits</button>
+      <button class="btn btn-red" onclick="resetTodayTasks()">🗑️ Reset Today</button>
+      <button class="btn btn-ghost" onclick="addXPManual()">+XP Manual</button>
+      <button class="btn btn-ghost" onclick="updatePMOManual()">🛡️ Set PMO Days</button>
+    </div>
+  </div>
+
+  <!-- TASK MANAGER -->
+  <div id="sec-tasks">
+    <div class="section-title">📋 Task Manager — <span id="tm-date"></span></div>
+    <div class="card mb-24">
+      <div id="task-manager-list" style="display:flex;flex-direction:column;gap:8px;margin-bottom:16px;max-height:400px;overflow-y:auto;"></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <input class="input-field" id="tm-input" placeholder="New task..." style="flex:1;">
+        <select class="input-field" id="tm-priority" style="width:120px;">
+          <option value="high">🔴 High</option>
+          <option value="medium">🟡 Medium</option>
+          <option value="low">🟢 Low</option>
+        </select>
+        <input type="time" class="input-field" id="tm-time" style="width:110px;">
+        <button class="btn btn-gold btn-sm" onclick="addManualTask()">Add</button>
+      </div>
+      <div style="display:flex;gap:8px;margin-top:10px;">
+        <button class="btn btn-ghost btn-sm" onclick="markAllTasks()">✅ All Done</button>
+        <button class="btn btn-ghost btn-sm" onclick="clearDoneTasks()">🗑 Clear Done</button>
+        <button class="btn btn-ghost btn-sm" onclick="shiftTaskDate(-1)">← Prev Day</button>
+        <div style="font-family:var(--font-hud);font-size:10px;color:var(--gold);display:flex;align-items:center;" id="tm-cur-date"></div>
+        <button class="btn btn-ghost btn-sm" onclick="shiftTaskDate(1)">Next Day →</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ROUTINE MANAGER -->
+  <div id="sec-routines" style="display:none;">
+    <div class="section-title">⚡ Routine Quick Controls</div>
+    <div class="card mb-24">
+      <div id="routine-quick" style="display:flex;flex-direction:column;gap:10px;"></div>
+      <a href="routines.html" class="btn btn-gold btn-sm mt-16">Full Routine Manager →</a>
+    </div>
+  </div>
+
+  <!-- HABITS MANAGER -->
+  <div id="sec-habits" style="display:none;">
+    <div class="section-title">🔥 Habit Quick Controls</div>
+    <div class="card mb-24">
+      <div id="habit-quick-manual" class="grid-auto"></div>
+      <a href="habits.html" class="btn btn-gold btn-sm mt-16">Full Habit Tracker →</a>
+    </div>
+  </div>
+
+  <!-- GOALS MANAGER -->
+  <div id="sec-goals" style="display:none;">
+    <div class="section-title">🎯 Goals Quick Update</div>
+    <div class="card mb-24">
+      <div id="goals-quick" style="display:flex;flex-direction:column;gap:14px;"></div>
+      <a href="goals.html" class="btn btn-gold btn-sm mt-16">Full Goals Manager →</a>
+    </div>
+  </div>
+
+  <!-- PMO MANAGER -->
+  <div id="sec-pmo" style="display:none;">
+    <div class="section-title">🛡️ PMO Manual Control</div>
+    <div class="card mb-24">
+      <div class="input-group"><label>Manually Set Clean Days</label><input type="number" class="input-field" id="pmo-manual-days" placeholder="Days" min="0"></div>
+      <div class="input-group"><label>Set Start Date</label><input type="date" class="input-field" id="pmo-manual-start"></div>
+      <button class="btn btn-gold btn-sm" onclick="savePMOManual()">💾 Save PMO</button>
+      <a href="pmo.html" class="btn btn-ghost btn-sm mt-16" style="display:inline-block;">Full PMO Tracker →</a>
+    </div>
+  </div>
+
+</div>
+</main>
+</div>
+<script src="shared.js"></script>
+<script src="nav.js"></script>
+<script>
+let taskDate = todayStr();
+
+function showSection(s) {
+  ['tasks','routines','habits','goals','pmo'].forEach(sec=>document.getElementById('sec-'+sec).style.display=sec===s?'block':'none');
+  if(s==='tasks') renderTaskManager();
+  if(s==='routines') renderRoutineQuick();
+  if(s==='habits') renderHabitQuick();
+  if(s==='goals') renderGoalsQuick();
+  if(s==='pmo') loadPMOManual();
+}
+
+function renderTaskManager() {
+  document.getElementById('tm-date').textContent = new Date().toLocaleDateString('en-US',{weekday:'long',month:'short',day:'numeric'});
+  document.getElementById('tm-cur-date').textContent = taskDate;
+  const tasks = TH.getTasks(taskDate);
+  const PCOL = {high:'var(--crimson)',medium:'var(--gold)',low:'var(--green)'};
+  document.getElementById('task-manager-list').innerHTML = !tasks.length
+    ? '<div style="color:var(--text3);text-align:center;padding:20px;">No tasks. Add one below.</div>'
+    : tasks.map((t,i)=>`
+    <div style="display:flex;align-items:center;gap:10px;padding:10px 12px;background:var(--dark3);border-radius:8px;border-left:3px solid ${PCOL[t.priority]||'var(--gold2)'};">
+      <input type="checkbox" ${t.done?'checked':''} onchange="toggleManualTask(${i})" style="accent-color:var(--gold);cursor:pointer;width:16px;height:16px;">
+      <div style="flex:1;">
+        <div style="font-size:13px;${t.done?'text-decoration:line-through;color:var(--text3)':''}">${t.text}</div>
+        ${t.dueTime?`<div style="font-family:var(--font-hud);font-size:9px;color:var(--text3);">${t.dueTime}</div>`:''}
+      </div>
+      <button onclick="deleteManualTask(${i})" style="background:none;border:none;color:var(--text3);cursor:pointer;">✕</button>
+    </div>`).join('');
+}
+
+function addManualTask() {
+  const text = document.getElementById('tm-input').value.trim();
+  if (!text) return;
+  const tasks = TH.getTasks(taskDate);
+  tasks.push({ text, done:false, priority:document.getElementById('tm-priority').value, dueTime:document.getElementById('tm-time').value, time:Date.now() });
+  TH.saveTasks(taskDate, tasks);
+  document.getElementById('tm-input').value='';
+  renderTaskManager();
+  TH.addXP(5);
+  toast('+5 XP','success');
+}
+
+function toggleManualTask(i) {
+  const tasks = TH.getTasks(taskDate);
+  tasks[i].done = !tasks[i].done;
+  TH.saveTasks(taskDate, tasks);
+  if (tasks[i].done) { const s=TH.getStats();s.tasksCompleted++;TH.set('stats',s);TH.addXP(10); }
+  renderTaskManager();
+}
+
+function deleteManualTask(i) {
+  const tasks = TH.getTasks(taskDate); tasks.splice(i,1);
+  TH.saveTasks(taskDate,tasks); renderTaskManager();
+}
+
+function markAllTasks() {
+  const tasks = TH.getTasks(taskDate);
+  tasks.forEach(t=>{ if(!t.done){ t.done=true; TH.addXP(10); } });
+  TH.saveTasks(taskDate,tasks); renderTaskManager();
+  toast('All tasks marked done!','success');
+}
+
+function clearDoneTasks() {
+  const tasks = TH.getTasks(taskDate).filter(t=>!t.done);
+  TH.saveTasks(taskDate,tasks); renderTaskManager();
+}
+
+function shiftTaskDate(d) {
+  const dt = new Date(taskDate+'T00:00:00'); dt.setDate(dt.getDate()+d);
+  taskDate = dt.toISOString().split('T')[0];
+  renderTaskManager();
+}
+
+function renderRoutineQuick() {
+  const routines = TH.getRoutines();
+  const el = document.getElementById('routine-quick');
+  if (!routines.length) { el.innerHTML='<div style="color:var(--text3);">No routines. <a href="routines.html" style="color:var(--gold);">Create one →</a></div>'; return; }
+  el.innerHTML = routines.map((r,i)=>`
+    <div style="padding:12px;background:var(--dark3);border-radius:8px;border-left:3px solid var(--gold);">
+      <div class="flex-between">
+        <span style="font-family:var(--font-hud);font-size:12px;color:var(--gold);">${r.name}</span>
+        <span style="font-size:12px;color:var(--text3);">${r.tasks?.filter(t=>t.done).length||0}/${r.tasks?.length||0}</span>
+      </div>
+    </div>`).join('');
+}
+
+function renderHabitQuick() {
+  const habits = TH.getHabits();
+  const today = todayStr();
+  document.getElementById('habit-quick-manual').innerHTML = habits.map((h,i)=>{
+    const done = (h.completedDates||[]).includes(today);
+    return `<div class="card ${done?'card-green':''}" style="text-align:center;cursor:pointer;" onclick="quickToggleHabit(${i})">
+      <div style="font-size:28px;">${h.icon||'⚡'}</div>
+      <div style="font-family:var(--font-hud);font-size:10px;color:${done?'var(--green)':'var(--text2)'};margin-top:6px;">${h.name}</div>
+      <div style="font-size:18px;margin-top:6px;">${done?'✅':'⬜'}</div>
+    </div>`;
+  }).join('');
+}
+
+function quickToggleHabit(i) {
+  const habits = TH.getHabits();
+  const today = todayStr();
+  if (!habits[i].completedDates) habits[i].completedDates=[];
+  const idx=habits[i].completedDates.indexOf(today);
+  if (idx===-1){habits[i].completedDates.push(today);TH.addXP(15);toast('+15 XP','success');}
+  else habits[i].completedDates.splice(idx,1);
+  TH.saveHabits(habits);renderHabitQuick();
+}
+
+function renderGoalsQuick() {
+  const goals = TH.getGoals().filter(g=>!g.completed);
+  const el = document.getElementById('goals-quick');
+  if (!goals.length){el.innerHTML='<div style="color:var(--text3);">No active goals.</div>';return;}
+  el.innerHTML=goals.map((g,i)=>`
+    <div>
+      <div class="flex-between mb-6">
+        <span style="font-size:13px;">${g.title}</span>
+        <span style="font-family:var(--font-hud);font-size:11px;color:var(--gold);">${g.progress||0}%</span>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center;">
+        <input type="range" min="0" max="100" value="${g.progress||0}" style="flex:1;accent-color:var(--gold);cursor:pointer;" oninput="updateGoalQuick(${TH.getGoals().indexOf(g)},this.value)">
+        <span style="font-family:var(--font-hud);font-size:10px;color:var(--gold);width:32px;" id="gq-${i}">${g.progress||0}%</span>
+      </div>
+    </div>`).join('');
+}
+
+function updateGoalQuick(i,val) {
+  const goals=TH.getGoals();goals[i].progress=parseInt(val);TH.saveGoals(goals);
+  document.getElementById('gq-'+i).textContent=val+'%';
+}
+
+function loadPMOManual() {
+  const p=TH.getPMO();
+  document.getElementById('pmo-manual-days').value=p.days||0;
+  document.getElementById('pmo-manual-start').value=p.start?p.start.split('T')[0]:'';
+}
+
+function savePMOManual() {
+  const p=TH.getPMO();
+  p.days=parseInt(document.getElementById('pmo-manual-days').value)||0;
+  const sd=document.getElementById('pmo-manual-start').value;
+  if(sd) p.start=new Date(sd).toISOString();
+  TH.savePMO(p);
+  toast('PMO updated!','success');
+}
+
+function markAllHabits() {
+  const habits=TH.getHabits(),today=todayStr();
+  habits.forEach(h=>{if(!(h.completedDates||[]).includes(today)){if(!h.completedDates)h.completedDates=[];h.completedDates.push(today);TH.addXP(15);}});
+  TH.saveHabits(habits);toast('All habits marked!','success');playSuccess();
+}
+
+function resetTodayTasks(){TH.saveTasks(todayStr(),[]);renderTaskManager();toast('Today reset','info');}
+
+function addXPManual(){
+  const amt=parseInt(prompt('How much XP to add?','50')||0);
+  if(amt>0){TH.addXP(amt);toast(`+${amt} XP added!`,'success');}
+}
+
+function updatePMOManual(){
+  const d=parseInt(prompt('Set clean days:',TH.getPMO().days)||0);
+  if(d>=0){const p=TH.getPMO();p.days=d;TH.savePMO(p);toast(`PMO days set to ${d}`,'success');}
+}
+
+document.addEventListener('DOMContentLoaded',()=>{
+  document.getElementById('tm-date').textContent=new Date().toLocaleDateString();
+  renderTaskManager();
+});
+</script>
+</body>
+</html>

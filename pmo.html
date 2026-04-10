@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Anti-PMO — TRACK HOT 🔥</title>
+<link rel="stylesheet" href="style.css">
+<style>
+.pmo-counter{
+  font-family:var(--font-hud);font-size:clamp(60px,14vw,120px);
+  color:var(--crimson);letter-spacing:8px;text-align:center;
+  text-shadow:0 0 30px rgba(220,20,60,.7),0 0 60px rgba(220,20,60,.3);
+  animation:glow-pulse 2s ease-in-out infinite;
+}
+.level-card{
+  padding:24px;border-radius:16px;border:2px solid;text-align:center;
+  transition:all .3s;position:relative;overflow:hidden;
+}
+.level-card.active::before{
+  content:'★ CURRENT LEVEL ★';
+  position:absolute;top:8px;right:8px;
+  font-family:var(--font-hud);font-size:8px;letter-spacing:2px;
+  color:var(--gold);
+}
+</style>
+</head>
+<body>
+<canvas id="bg-canvas"></canvas>
+<div class="wrapper">
+<main class="page">
+<div class="page-inner">
+
+  <div class="page-title">ANTI-PMO</div>
+  <div class="page-sub">Reclaim Your Power. Ascend The Levels.</div>
+
+  <!-- MAIN COUNTER -->
+  <div class="card mb-24" style="text-align:center;padding:48px 24px;">
+    <div id="pmo-shield" style="font-size:64px;margin-bottom:16px;animation:float 3s ease-in-out infinite;">🛡️</div>
+    <div class="pmo-counter" id="pmo-counter">0</div>
+    <div style="font-family:var(--font-hud);font-size:14px;letter-spacing:4px;color:var(--text2);margin-top:8px;">DAYS CLEAN</div>
+    <div id="pmo-level-display" class="level-badge lv-noob" style="margin:16px auto;display:inline-flex;">🌱 Noob</div>
+
+    <!-- PROGRESS TO NEXT LEVEL -->
+    <div style="max-width:400px;margin:20px auto 0;">
+      <div class="flex-between mb-8">
+        <div style="font-family:var(--font-hud);font-size:10px;color:var(--text3);">PROGRESS TO NEXT LEVEL</div>
+        <div style="font-family:var(--font-hud);font-size:10px;color:var(--gold);" id="next-level-name">Average (7 days)</div>
+      </div>
+      <div class="progress-wrap"><div class="progress-fill progress-fill-red" id="pmo-progress-bar" style="width:0%"></div></div>
+      <div style="font-family:var(--font-hud);font-size:10px;color:var(--text3);margin-top:6px;" id="days-to-next">7 days remaining</div>
+    </div>
+
+    <!-- BUTTONS -->
+    <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:32px;">
+      <button class="btn btn-gold btn-lg" onclick="startPMO()">🛡️ Start / Reset Counter</button>
+      <button class="btn btn-red" onclick="relapse()">💔 Relapse (God forbid)</button>
+      <button class="btn btn-ghost" onclick="openModal('pmo-log-modal')">📊 View Log</button>
+    </div>
+  </div>
+
+  <!-- LIVE TIMER -->
+  <div class="card mb-24" style="text-align:center;padding:32px;">
+    <div style="font-family:var(--font-hud);font-size:11px;letter-spacing:4px;color:var(--text3);margin-bottom:12px;">LIVE CLEAN TIME</div>
+    <div class="clock-display" id="live-timer">00:00:00:00</div>
+    <div style="display:flex;justify-content:center;gap:32px;margin-top:16px;">
+      <div><div style="font-family:var(--font-hud);font-size:20px;color:var(--gold);" id="live-d">0</div><div class="clock-label">Days</div></div>
+      <div><div style="font-family:var(--font-hud);font-size:20px;color:var(--gold);" id="live-h">0</div><div class="clock-label">Hours</div></div>
+      <div><div style="font-family:var(--font-hud);font-size:20px;color:var(--gold);" id="live-m">0</div><div class="clock-label">Mins</div></div>
+      <div><div style="font-family:var(--font-hud);font-size:20px;color:var(--gold);" id="live-s">0</div><div class="clock-label">Secs</div></div>
+    </div>
+  </div>
+
+  <!-- STATS -->
+  <div class="grid-4 mb-24">
+    <div class="stat-box"><div class="stat-number" id="pmo-best">0</div><div class="stat-label">🏆 Best Streak</div></div>
+    <div class="stat-box"><div class="stat-number" id="pmo-relapses">0</div><div class="stat-label">💔 Relapses</div></div>
+    <div class="stat-box"><div class="stat-number" id="pmo-total-clean">0</div><div class="stat-label">✅ Total Clean Days</div></div>
+    <div class="stat-box"><div class="stat-number" id="pmo-success-rate">0%</div><div class="stat-label">📊 Success Rate</div></div>
+  </div>
+
+  <!-- LEVEL SYSTEM -->
+  <div class="section-title">🏆 Ascension Levels</div>
+  <div class="grid-3 mb-24" id="level-grid"></div>
+
+  <!-- BENEFITS -->
+  <div class="card mb-24">
+    <div class="section-title">⚡ Benefits At Your Level</div>
+    <div id="benefits-list" style="display:flex;flex-direction:column;gap:10px;"></div>
+  </div>
+
+  <!-- EMERGENCY TOOLS -->
+  <div class="card card-red mb-24">
+    <div class="section-title">🚨 Emergency Toolkit</div>
+    <div class="grid-3" id="emergency-tools"></div>
+  </div>
+
+</div>
+</main>
+</div>
+
+<!-- LOG MODAL -->
+<div class="modal-overlay" id="pmo-log-modal">
+  <div class="modal-box">
+    <button class="modal-close" onclick="closeModal('pmo-log-modal')">✕</button>
+    <div style="font-family:var(--font-display);font-size:24px;letter-spacing:3px;color:var(--crimson);margin-bottom:20px;">JOURNEY LOG</div>
+    <div id="pmo-log-list" style="max-height:400px;overflow-y:auto;display:flex;flex-direction:column;gap:8px;"></div>
+  </div>
+</div>
+
+<script src="shared.js"></script>
+<script src="nav.js"></script>
+<script>
+const BENEFITS = {
+  noob:     ['Awareness begins','First step taken','Brain starts rewiring'],
+  avg:      ['Mental clarity improves','Less brain fog','Energy starts rising','Sleep quality improving'],
+  advance:  ['Confidence boost','Testosterone levels rising','Social anxiety decreasing','Focus sharply improving'],
+  pro:      ['Voice deeper & stronger','Eyes bright and alert','Aura level increasing','Workout gains accelerating'],
+  terror:   ['Fear factor unlocked','Deep psychological strength','Anti-social habits dissolving','Rage channeled into discipline'],
+  extreme:  ['Absolute mental fortress','Emotional mastery','Peak testosterone','Radiating confidence'],
+  god:      ['God-level discipline','Perception of time changes','Flow states unlocked','Spiritual strength'],
+  unbeatable:['Permanent rewire complete','Untouchable mindset','No urges — pure power','Walking meditation'],
+  error:    ['Beyond human','Error in the matrix','System can\'t categorize you','You are the code'],
+};
+
+const EMERGENCY = [
+  { icon:'💪', title:'Drop & Do 50 Pushups', action:'workout' },
+  { icon:'🚿', title:'Cold Shower NOW', action:'shower' },
+  { icon:'📖', title:'Read 5 Pages', action:'read' },
+  { icon:'🏃', title:'Run Outside', action:'run' },
+  { icon:'🧘', title:'5 Min Meditation', action:'meditate' },
+  { icon:'📝', title:'Write Your WHY', action:'journal' },
+];
+
+let timerInterval;
+
+function loadPMOUI() {
+  const p = TH.getPMO();
+  document.getElementById('pmo-counter').textContent = p.days;
+
+  const lv = getPMOLevel(p.days);
+  const badge = document.getElementById('pmo-level-display');
+  badge.textContent = `${lv.emoji} ${lv.name}`;
+  badge.className = `level-badge ${lv.class}`;
+
+  // Next level progress
+  const nextLv = PMO_LEVELS.find(l => l.days > p.days);
+  if (nextLv) {
+    const pct = ((p.days - lv.days) / (nextLv.days - lv.days)) * 100;
+    document.getElementById('pmo-progress-bar').style.width = Math.min(pct, 100) + '%';
+    document.getElementById('next-level-name').textContent = `${nextLv.name} (${nextLv.days} days)`;
+    document.getElementById('days-to-next').textContent = `${nextLv.days - p.days} days remaining`;
+  } else {
+    document.getElementById('pmo-progress-bar').style.width = '100%';
+    document.getElementById('next-level-name').textContent = 'MAX LEVEL';
+    document.getElementById('days-to-next').textContent = 'Legendary!';
+  }
+
+  // Stats
+  document.getElementById('pmo-best').textContent = p.best || p.days;
+  document.getElementById('pmo-relapses').textContent = p.relapses;
+  const totalDays = p.days + (p.relapses * 3);
+  document.getElementById('pmo-total-clean').textContent = p.days;
+  document.getElementById('pmo-success-rate').textContent = totalDays ? Math.round((p.days/totalDays)*100)+'%' : '100%';
+
+  // Benefits
+  const bens = BENEFITS[lv.class.replace('lv-','')] || BENEFITS.noob;
+  document.getElementById('benefits-list').innerHTML = bens.map(b => `
+    <div style="display:flex;align-items:center;gap:12px;padding:12px;background:var(--dark3);border-radius:8px;">
+      <span style="color:var(--green);font-size:18px;">✓</span>
+      <span style="font-size:14px;">${b}</span>
+    </div>`).join('');
+
+  // Level grid
+  document.getElementById('level-grid').innerHTML = PMO_LEVELS.map(l => `
+    <div class="level-card ${lv.class === l.class ? 'active' : ''}" style="border-color:${lv.days >= l.days ? 'rgba(255,215,0,.4)' : 'rgba(255,255,255,.05)'};opacity:${lv.days >= l.days ? 1 : .4};">
+      <div style="font-size:32px;margin-bottom:8px;">${l.emoji}</div>
+      <div class="level-badge ${l.class}" style="margin:0 auto 8px;">${l.name}</div>
+      <div style="font-family:var(--font-hud);font-size:10px;color:var(--text3);">${l.days === 0 ? 'Start' : l.days + '+ days'}</div>
+      ${lv.days >= l.days ? `<div style="color:var(--green);font-size:18px;margin-top:8px;">✅</div>` : `<div style="color:var(--text3);font-size:18px;margin-top:8px;">🔒</div>`}
+    </div>`).join('');
+}
+
+function startPMO() {
+  const p = TH.getPMO();
+  p.start = new Date().toISOString();
+  if (!p.best) p.best = 0;
+  TH.savePMO(p);
+  toast('🛡️ Counter started! Stay strong!','success');
+  playSuccess();
+  loadPMOUI();
+  startLiveTimer();
+}
+
+function relapse() {
+  if (!confirmAction('⚠️ Log a relapse? This will reset your counter. Stay strong!')) return;
+  const p = TH.getPMO();
+  if (p.days > (p.best || 0)) p.best = p.days;
+  p.log = p.log || [];
+  p.log.unshift({ type:'relapse', days: p.days, date: new Date().toISOString() });
+  p.relapses = (p.relapses || 0) + 1;
+  p.days = 0;
+  p.start = null;
+  TH.savePMO(p);
+  toast('💔 Reset. Get back up. You are stronger.','error');
+  playFail();
+  loadPMOUI();
+}
+
+function startLiveTimer() {
+  clearInterval(timerInterval);
+  timerInterval = setInterval(() => {
+    const p = TH.getPMO();
+    if (!p.start) return;
+    const diff = Math.floor((Date.now() - new Date(p.start)) / 1000);
+    const d = Math.floor(diff/86400), h = Math.floor((diff%86400)/3600),
+          m = Math.floor((diff%3600)/60), s = diff%60;
+    document.getElementById('live-d').textContent = d;
+    document.getElementById('live-h').textContent = h;
+    document.getElementById('live-m').textContent = m;
+    document.getElementById('live-s').textContent = s;
+    document.getElementById('live-timer').textContent = `${String(d).padStart(2,'0')}:${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+
+    // Auto update days
+    if (d !== p.days) {
+      p.days = d;
+      TH.savePMO(p);
+      loadPMOUI();
+    }
+  }, 1000);
+}
+
+document.getElementById('emergency-tools').innerHTML = EMERGENCY.map(e => `
+  <div class="card card-red" style="text-align:center;cursor:pointer;" onclick="emergencyAction('${e.action}')">
+    <div style="font-size:28px;margin-bottom:8px;">${e.icon}</div>
+    <div style="font-family:var(--font-hud);font-size:10px;letter-spacing:1px;color:var(--crimson);">${e.title}</div>
+  </div>`).join('');
+
+function emergencyAction(type) {
+  const msgs = {
+    workout:'💪 DROP AND DO 50 PUSHUPS RIGHT NOW. FIGHT THE URGE!',
+    shower:'🚿 GO TAKE A COLD SHOWER. NOW. DONT THINK. JUST GO.',
+    read:'📖 Open a book. Read. Channel that energy into growth.',
+    run:'🏃 Put your shoes on and run. NOW. No excuses.',
+    meditate:'🧘 Close your eyes. Breathe. 5 minutes. You are in control.',
+    journal:'📝 Write down WHY you started. Remember your purpose.'
+  };
+  alert(msgs[type]);
+  TH.addXP(10);
+  toast('+10 XP for using emergency toolkit','success');
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  loadPMOUI();
+  startLiveTimer();
+});
+</script>
+</body>
+</html>

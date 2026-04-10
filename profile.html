@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Profile — TRACK HOT 🔥</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="bg-canvas"></canvas>
+<div class="wrapper">
+<main class="page">
+<div class="page-inner">
+  <div class="page-title">PROFILE</div>
+  <div class="page-sub">Know Thyself. Become Unstoppable.</div>
+
+  <!-- PROFILE CARD -->
+  <div class="card mb-24" style="text-align:center;padding:40px 24px;">
+    <div style="font-size:80px;margin-bottom:12px;cursor:pointer;animation:float 3s ease-in-out infinite;" id="profile-avatar" onclick="openModal('edit-profile-modal')">🔥</div>
+    <div style="font-family:var(--font-display);font-size:40px;letter-spacing:4px;background:linear-gradient(135deg,var(--gold),var(--crimson));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;" id="profile-name">WARRIOR</div>
+    <div style="font-family:var(--font-hud);font-size:11px;letter-spacing:3px;color:var(--text3);margin:8px 0;" id="profile-title">RECRUIT</div>
+    <div style="font-family:var(--font-hud);font-size:11px;color:var(--text3);margin-bottom:20px;" id="profile-joined"></div>
+
+    <!-- XP BAR -->
+    <div style="max-width:400px;margin:0 auto 20px;">
+      <div class="flex-between mb-6">
+        <span style="font-family:var(--font-hud);font-size:10px;color:var(--text3);" id="p-level-label">LEVEL 1: RECRUIT</span>
+        <span style="font-family:var(--font-hud);font-size:11px;color:var(--gold);" id="p-xp">0 XP</span>
+      </div>
+      <div class="progress-wrap" style="height:8px;"><div class="progress-fill" id="p-xp-bar" style="width:0%;height:100%;"></div></div>
+    </div>
+
+    <button class="btn btn-ghost btn-sm" onclick="openModal('edit-profile-modal')">✏️ Edit Profile</button>
+  </div>
+
+  <!-- QUICK STATS -->
+  <div class="grid-4 mb-24" id="p-stats"></div>
+
+  <!-- TITLES EARNED -->
+  <div class="section-title">🎖️ Titles Earned</div>
+  <div class="grid-3 mb-24" id="titles-grid"></div>
+
+  <!-- IDENTITY STATEMENTS -->
+  <div class="card mb-24">
+    <div class="section-title">💬 My Identity Statements</div>
+    <div id="identity-list" style="display:flex;flex-direction:column;gap:10px;margin-bottom:16px;"></div>
+    <div style="display:flex;gap:8px;">
+      <input class="input-field" id="identity-input" placeholder="I am a disciplined warrior who...">
+      <button class="btn btn-gold btn-sm" onclick="addIdentity()">+</button>
+    </div>
+  </div>
+
+  <!-- MY WHY -->
+  <div class="card mb-24">
+    <div class="section-title">🔥 My Why</div>
+    <textarea class="input-field" id="my-why" rows="4" placeholder="Why are you doing this? What's your deepest reason? Write it here and read it daily..."></textarea>
+    <button class="btn btn-gold btn-sm mt-16" onclick="saveWhy()">💾 Save My Why</button>
+  </div>
+
+</div>
+</main>
+</div>
+
+<!-- EDIT PROFILE MODAL -->
+<div class="modal-overlay" id="edit-profile-modal">
+  <div class="modal-box">
+    <button class="modal-close" onclick="closeModal('edit-profile-modal')">✕</button>
+    <div style="font-family:var(--font-display);font-size:24px;letter-spacing:3px;color:var(--gold);margin-bottom:20px;">EDIT PROFILE</div>
+    <div class="input-group"><label>Your Name / Warrior Name</label><input class="input-field" id="ep-name"></div>
+    <div class="input-group"><label>Avatar Emoji</label><input class="input-field" id="ep-avatar" maxlength="4" placeholder="🔥"></div>
+    <div class="input-group"><label>Warrior Title</label><input class="input-field" id="ep-title" placeholder="The Unstoppable"></div>
+    <div class="input-group"><label>Bio / Battle Cry</label><textarea class="input-field" id="ep-bio" placeholder="I grind so others can dream..."></textarea></div>
+    <button class="btn btn-gold w-full mt-16" onclick="saveProfile()">💾 Save</button>
+  </div>
+</div>
+
+<script src="shared.js"></script>
+<script src="nav.js"></script>
+<script>
+const TITLES = [
+  { id:'t1', name:'The Awakened',   req:'streak_7',    emoji:'👁️', check:(s,str)=>str.current>=7 },
+  { id:'t2', name:'Grind King',     req:'grind_50',    emoji:'👑', check:(s,_,g)=>g>=50 },
+  { id:'t3', name:'Clean Warrior',  req:'pmo_30',      emoji:'⚔️', check:(s,_,_2,p)=>p.days>=30 },
+  { id:'t4', name:'XP Hunter',      req:'xp_1000',     emoji:'⭐', check:(s)=>s.xp>=1000 },
+  { id:'t5', name:'Goal Crusher',   req:'goals_5',     emoji:'🎯', check:(s,_,_2,_3,goals)=>goals.filter(g=>g.completed).length>=5 },
+  { id:'t6', name:'Habit Machine',  req:'habits_7',    emoji:'⚡', check:(s,_,_2,_3,_4,habs)=>habs.length>=7 },
+  { id:'t7', name:'The Journaler',  req:'journal_30',  emoji:'📝', check:(s,_,_2,_3,_4,_5,j)=>j.length>=30 },
+  { id:'t8', name:'Legendary',      req:'xp_10000',    emoji:'🌟', check:(s)=>s.xp>=10000 },
+  { id:'t9', name:'God Level',      req:'pmo_180',     emoji:'🔱', check:(s,_,_2,p)=>p.days>=180 },
+];
+
+document.addEventListener('DOMContentLoaded', () => {
+  loadProfile();
+  loadStats();
+  loadTitles();
+  loadIdentity();
+  loadWhy();
+});
+
+function loadProfile() {
+  const p = TH.getProfile();
+  document.getElementById('profile-avatar').textContent = p.avatar||'🔥';
+  document.getElementById('profile-name').textContent = (p.name||'Warrior').toUpperCase();
+  document.getElementById('profile-title').textContent = (p.title||'Recruit').toUpperCase();
+  document.getElementById('profile-joined').textContent = 'Member since ' + new Date(p.joined||Date.now()).toLocaleDateString('en-US',{month:'long',year:'numeric'});
+
+  const stats = TH.getStats();
+  const xp = stats.xp||0;
+  const lv = getXPLevel(xp);
+  document.getElementById('p-level-label').textContent = `LEVEL ${lv.cur.lvl}: ${lv.cur.name.toUpperCase()}`;
+  document.getElementById('p-xp').textContent = xp+' XP';
+  if (lv.nxt) {
+    const pct=((xp-lv.cur.xp)/(lv.nxt.xp-lv.cur.xp))*100;
+    document.getElementById('p-xp-bar').style.width=Math.min(pct,100)+'%';
+  } else document.getElementById('p-xp-bar').style.width='100%';
+}
+
+function loadStats() {
+  const streak = TH.getStreak();
+  const stats  = TH.getStats();
+  const pmo    = TH.getPMO();
+  const grind  = TH.getGrindSessions();
+  document.getElementById('p-stats').innerHTML=[
+    {n:streak.current, l:'🔥 Streak'},
+    {n:stats.xp||0,    l:'⭐ XP'},
+    {n:pmo.days,       l:'🛡️ Clean Days'},
+    {n:grind.length,   l:'💪 Sessions'},
+  ].map(b=>`<div class="stat-box"><div class="stat-number">${b.n}</div><div class="stat-label">${b.l}</div></div>`).join('');
+}
+
+function loadTitles() {
+  const stats=TH.getStats(),streak=TH.getStreak(),grind=TH.getGrindSessions(),pmo=TH.getPMO(),goals=TH.getGoals(),habits=TH.getHabits(),journal=TH.getJournal();
+  document.getElementById('titles-grid').innerHTML=TITLES.map(t=>{
+    const has=t.check(stats,streak,grind.length,pmo,goals,habits,journal);
+    return `<div class="card" style="text-align:center;opacity:${has?1:.35};">
+      <div style="font-size:32px;margin-bottom:8px;">${t.emoji}</div>
+      <div style="font-family:var(--font-hud);font-size:11px;color:${has?'var(--gold)':'var(--text3)'};">${t.name.toUpperCase()}</div>
+      <div style="margin-top:8px;">${has?'<span class="badge badge-gold">EARNED</span>':'<span class="badge" style="opacity:.4">LOCKED</span>'}</div>
+    </div>`;
+  }).join('');
+}
+
+function loadIdentity() {
+  const items=TH.get('identity',[]);
+  document.getElementById('identity-list').innerHTML=items.map((item,i)=>`
+    <div style="display:flex;align-items:center;gap:10px;padding:12px;background:var(--dark3);border-radius:8px;border-left:3px solid var(--gold);">
+      <span style="flex:1;font-size:14px;">${item}</span>
+      <button onclick="removeIdentity(${i})" style="background:none;border:none;color:var(--text3);cursor:pointer;">✕</button>
+    </div>`).join('');
+}
+
+function addIdentity() {
+  const inp=document.getElementById('identity-input');
+  const text=inp.value.trim();
+  if (!text) return;
+  const items=TH.get('identity',[]);
+  items.push(text);
+  TH.set('identity',items);
+  inp.value='';
+  loadIdentity();
+  toast('Identity statement added!','success');
+}
+
+function removeIdentity(i) {
+  const items=TH.get('identity',[]);
+  items.splice(i,1);
+  TH.set('identity',items);
+  loadIdentity();
+}
+
+function loadWhy() {
+  document.getElementById('my-why').value=TH.get('my_why','')||'';
+}
+
+function saveWhy() {
+  TH.set('my_why',document.getElementById('my-why').value);
+  toast('Your WHY saved! 🔥','success');
+}
+
+function openEditProfile() {
+  const p=TH.getProfile();
+  document.getElementById('ep-name').value=p.name||'';
+  document.getElementById('ep-avatar').value=p.avatar||'🔥';
+  document.getElementById('ep-title').value=p.title||'';
+  document.getElementById('ep-bio').value=p.bio||'';
+  openModal('edit-profile-modal');
+}
+
+function saveProfile() {
+  const p=TH.getProfile();
+  p.name=document.getElementById('ep-name').value||p.name;
+  p.avatar=document.getElementById('ep-avatar').value||p.avatar;
+  p.title=document.getElementById('ep-title').value||p.title;
+  p.bio=document.getElementById('ep-bio').value||p.bio;
+  TH.saveProfile(p);
+  closeModal('edit-profile-modal');
+  loadProfile();
+  toast('Profile updated!','success');
+}
+
+document.getElementById('profile-avatar').addEventListener('click', openEditProfile);
+</script>
+</body>
+</html>

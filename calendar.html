@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Calendar — TRACK HOT 🔥</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="bg-canvas"></canvas>
+<div class="wrapper">
+<main class="page">
+<div class="page-inner">
+  <div class="page-title">CALENDAR</div>
+  <div class="page-sub">See Every Day You Won — And Every Day You Must Conquer</div>
+
+  <div class="flex-between mb-24" style="flex-wrap:wrap;gap:12px;">
+    <div style="display:flex;gap:8px;align-items:center;">
+      <button class="btn btn-ghost btn-sm" onclick="shiftMonth(-1)">← Prev</button>
+      <div style="font-family:var(--font-hud);font-size:14px;letter-spacing:3px;color:var(--gold);min-width:160px;text-align:center;" id="month-label"></div>
+      <button class="btn btn-ghost btn-sm" onclick="shiftMonth(1)">Next →</button>
+    </div>
+    <button class="btn btn-gold btn-sm" onclick="goToday()">Today</button>
+  </div>
+
+  <!-- LEGEND -->
+  <div style="display:flex;gap:16px;flex-wrap:wrap;margin-bottom:20px;">
+    <div style="display:flex;align-items:center;gap:6px;font-family:var(--font-hud);font-size:10px;color:var(--text3);">
+      <div style="width:12px;height:12px;border-radius:3px;background:rgba(0,255,136,.5);"></div> All Done
+    </div>
+    <div style="display:flex;align-items:center;gap:6px;font-family:var(--font-hud);font-size:10px;color:var(--text3);">
+      <div style="width:12px;height:12px;border-radius:3px;background:rgba(255,165,0,.5);"></div> Partial
+    </div>
+    <div style="display:flex;align-items:center;gap:6px;font-family:var(--font-hud);font-size:10px;color:var(--text3);">
+      <div style="width:12px;height:12px;border-radius:3px;background:rgba(220,20,60,.3);"></div> Missed
+    </div>
+    <div style="display:flex;align-items:center;gap:6px;font-family:var(--font-hud);font-size:10px;color:var(--text3);">
+      <div style="width:12px;height:12px;border-radius:3px;border:1px solid var(--gold);"></div> Today
+    </div>
+  </div>
+
+  <!-- DAY HEADERS -->
+  <div class="cal-grid mb-8" id="cal-headers"></div>
+
+  <!-- CALENDAR -->
+  <div class="cal-grid" id="cal-grid"></div>
+
+  <!-- DAY DETAIL -->
+  <div class="card mt-24" id="day-detail" style="display:none;">
+    <div class="section-title" id="dd-title">Day Detail</div>
+    <div id="dd-content"></div>
+  </div>
+
+  <!-- MONTH STATS -->
+  <div class="grid-4 mt-24" id="month-stats"></div>
+
+</div>
+</main>
+</div>
+<script src="shared.js"></script>
+<script src="nav.js"></script>
+<script>
+let curYear = new Date().getFullYear();
+let curMonth = new Date().getMonth();
+
+function renderCalendar() {
+  const monthNames = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+  document.getElementById('month-label').textContent = monthNames[curMonth] + ' ' + curYear;
+
+  // Headers
+  const dayNames = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+  document.getElementById('cal-headers').innerHTML = dayNames.map(d=>
+    `<div style="font-family:var(--font-hud);font-size:10px;letter-spacing:1px;color:var(--text3);text-align:center;padding:6px;">${d}</div>`
+  ).join('');
+
+  const firstDay = new Date(curYear, curMonth, 1).getDay();
+  const daysInMonth = new Date(curYear, curMonth+1, 0).getDate();
+  const today = todayStr();
+  const habits = TH.getHabits();
+
+  let html = '';
+  // Empty cells
+  for (let i=0;i<firstDay;i++) html += '<div></div>';
+
+  for (let d=1;d<=daysInMonth;d++) {
+    const ds = `${curYear}-${String(curMonth+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+    const tasks = TH.getTasks(ds);
+    const habDone = habits.filter(h=>(h.completedDates||[]).includes(ds)).length;
+    const habTotal = habits.length;
+    const taskDone = tasks.filter(t=>t.done).length;
+    const taskTotal = tasks.length;
+    const isToday = ds === today;
+    const isPast = ds < today;
+
+    let cls = '';
+    if (isToday) cls = 'today';
+    else if (isPast) {
+      if (habTotal > 0) {
+        const pct = habDone/habTotal;
+        if (pct >= 0.8) cls = 'done';
+        else if (pct >= 0.3) cls = 'partial';
+        else cls = 'missed';
+      } else if (taskTotal > 0) {
+        cls = taskDone === taskTotal ? 'done' : taskDone > 0 ? 'partial' : 'missed';
+      }
+    }
+
+    html += `<div class="cal-day ${cls}" onclick="showDayDetail('${ds}',${d})">
+      <span style="font-size:13px;">${d}</span>
+      ${habTotal>0&&habDone>0?`<div style="position:absolute;top:3px;right:3px;font-size:8px;color:var(--green);">${habDone}</div>`:''}
+    </div>`;
+  }
+
+  document.getElementById('cal-grid').innerHTML = html;
+
+  // Month stats
+  let done=0,partial=0,missed=0;
+  for (let d=1;d<new Date().getDate();d++) {
+    const ds=`${curYear}-${String(curMonth+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+    if (ds > today) break;
+    const habDone=habits.filter(h=>(h.completedDates||[]).includes(ds)).length;
+    if (!habits.length) continue;
+    const pct=habDone/habits.length;
+    if (pct>=.8) done++;
+    else if (pct>=.3) partial++;
+    else missed++;
+  }
+  document.getElementById('month-stats').innerHTML=[
+    {n:done,     l:'✅ Full Days',   c:'var(--green)'},
+    {n:partial,  l:'🟡 Partial Days',c:'var(--gold)'},
+    {n:missed,   l:'❌ Missed Days', c:'var(--crimson)'},
+    {n:daysInMonth,l:'📅 Total Days', c:'var(--text2)'},
+  ].map(b=>`<div class="stat-box"><div class="stat-number" style="color:${b.c};">${b.n}</div><div class="stat-label">${b.l}</div></div>`).join('');
+}
+
+function showDayDetail(ds, day) {
+  const tasks = TH.getTasks(ds);
+  const habits = TH.getHabits();
+  const habDone = habits.filter(h=>(h.completedDates||[]).includes(ds));
+  const journalEntry = TH.getJournal().find(e=>e.date===ds);
+  const grindSessions = TH.getGrindSessions().filter(s=>s.date?.startsWith(ds));
+
+  document.getElementById('dd-title').textContent = `📅 ${new Date(ds+'T00:00:00').toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'})}`;
+  document.getElementById('day-detail').style.display = 'block';
+
+  let html = '<div style="display:flex;flex-direction:column;gap:14px;">';
+
+  if (tasks.length) html += `<div><div style="font-family:var(--font-hud);font-size:10px;letter-spacing:2px;color:var(--gold);margin-bottom:8px;">TASKS (${tasks.filter(t=>t.done).length}/${tasks.length})</div>${tasks.map(t=>`<div style="font-size:13px;${t.done?'color:var(--green)':'color:var(--text2)'};">${t.done?'✅':'⬜'} ${t.text}</div>`).join('')}</div>`;
+
+  if (habDone.length) html += `<div><div style="font-family:var(--font-hud);font-size:10px;letter-spacing:2px;color:var(--gold);margin-bottom:8px;">HABITS DONE (${habDone.length})</div>${habDone.map(h=>`<div style="font-size:13px;color:var(--green);">✅ ${h.name}</div>`).join('')}</div>`;
+
+  if (grindSessions.length) html += `<div><div style="font-family:var(--font-hud);font-size:10px;letter-spacing:2px;color:var(--crimson);margin-bottom:8px;">GRIND (${grindSessions.reduce((a,s)=>a+s.minutes,0)} min)</div>${grindSessions.map(s=>`<div style="font-size:13px;color:var(--text2);">💪 ${s.goal||'Grind'} — ${s.minutes} min</div>`).join('')}</div>`;
+
+  if (journalEntry) html += `<div><div style="font-family:var(--font-hud);font-size:10px;letter-spacing:2px;color:var(--purple);margin-bottom:8px;">JOURNAL</div><div style="font-size:13px;color:var(--text2);">Mood: ${journalEntry.mood}/10 · Energy: ${journalEntry.energy}/10</div></div>`;
+
+  if (!tasks.length && !habDone.length && !journalEntry) html += '<div style="color:var(--text3);font-size:13px;">No data for this day.</div>';
+
+  html += '</div>';
+  document.getElementById('dd-content').innerHTML = html;
+  document.getElementById('day-detail').scrollIntoView({behavior:'smooth'});
+}
+
+function shiftMonth(dir) { curMonth+=dir; if(curMonth<0){curMonth=11;curYear--;}if(curMonth>11){curMonth=0;curYear++;} renderCalendar(); }
+function goToday() { curYear=new Date().getFullYear();curMonth=new Date().getMonth();renderCalendar(); }
+
+document.addEventListener('DOMContentLoaded', renderCalendar);
+</script>
+</body>
+</html>

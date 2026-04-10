@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Scheduler — TRACK HOT 🔥</title>
+<link rel="stylesheet" href="style.css">
+<style>
+.timeline{display:flex;flex-direction:column;gap:2px;}
+.time-slot{
+  display:flex;gap:12px;align-items:stretch;min-height:56px;
+}
+.time-label{
+  font-family:var(--font-hud);font-size:10px;letter-spacing:1px;color:var(--text3);
+  width:48px;flex-shrink:0;padding-top:8px;text-align:right;
+}
+.time-block{
+  flex:1;border-radius:8px;border:1px solid rgba(255,215,0,.1);
+  background:var(--dark3);cursor:pointer;transition:all .2s;
+  position:relative;overflow:hidden;padding:8px 12px;min-height:52px;
+}
+.time-block:hover{border-color:rgba(255,215,0,.4);background:var(--dark4);}
+.time-block.filled{background:linear-gradient(135deg,rgba(255,165,0,.15),rgba(255,215,0,.08));border-color:rgba(255,215,0,.4);}
+.time-block.filled:hover{border-color:var(--gold);}
+.block-title{font-family:var(--font-hud);font-size:11px;letter-spacing:1px;color:var(--gold);}
+.block-sub{font-size:12px;color:var(--text2);margin-top:3px;}
+.block-cat{
+  position:absolute;left:0;top:0;bottom:0;width:3px;border-radius:8px 0 0 8px;
+}
+</style>
+</head>
+<body>
+<canvas id="bg-canvas"></canvas>
+<div class="wrapper">
+<main class="page">
+<div class="page-inner">
+
+  <div class="page-title">SCHEDULER</div>
+  <div class="page-sub">Own Every Hour Of Your Day</div>
+
+  <div class="flex-between mb-24" style="flex-wrap:wrap;gap:12px;">
+    <div style="display:flex;gap:8px;align-items:center;">
+      <button class="btn btn-ghost btn-sm" onclick="shiftDate(-1)">← Prev</button>
+      <div style="font-family:var(--font-hud);font-size:12px;letter-spacing:2px;color:var(--gold);padding:0 12px;" id="cur-date"></div>
+      <button class="btn btn-ghost btn-sm" onclick="shiftDate(1)">Next →</button>
+    </div>
+    <div style="display:flex;gap:8px;">
+      <button class="btn btn-gold btn-sm" onclick="openModal('block-modal')">+ Add Block</button>
+      <button class="btn btn-ghost btn-sm" onclick="clearDay()">🗑 Clear Day</button>
+      <button class="btn btn-ghost btn-sm" onclick="copyYesterday()">📋 Copy Prev Day</button>
+    </div>
+  </div>
+
+  <!-- PRODUCTIVITY SCORE -->
+  <div class="card mb-24">
+    <div class="flex-between mb-8">
+      <div style="font-family:var(--font-hud);font-size:11px;letter-spacing:2px;color:var(--gold);">📊 DAY PRODUCTIVITY</div>
+      <div style="font-family:var(--font-hud);font-size:13px;color:var(--gold);" id="prod-score">0%</div>
+    </div>
+    <div class="progress-wrap"><div class="progress-fill" id="prod-bar" style="width:0%"></div></div>
+  </div>
+
+  <!-- TIMELINE -->
+  <div class="timeline" id="timeline"></div>
+
+</div>
+</main>
+</div>
+
+<!-- BLOCK MODAL -->
+<div class="modal-overlay" id="block-modal">
+  <div class="modal-box">
+    <button class="modal-close" onclick="closeModal('block-modal')">✕</button>
+    <div style="font-family:var(--font-display);font-size:28px;letter-spacing:3px;color:var(--gold);margin-bottom:24px;">ADD TIME BLOCK</div>
+    <div class="grid-2">
+      <div class="input-group"><label>Start Time</label><input type="time" class="input-field" id="b-start" value="08:00"></div>
+      <div class="input-group"><label>End Time</label><input type="time" class="input-field" id="b-end" value="09:00"></div>
+    </div>
+    <div class="input-group"><label>Title *</label><input class="input-field" id="b-title" placeholder="Deep Work Session"></div>
+    <div class="input-group"><label>Description</label><input class="input-field" id="b-desc" placeholder="What will you accomplish?"></div>
+    <div class="input-group">
+      <label>Category</label>
+      <select class="input-field" id="b-cat">
+        <option value="work">💼 Work</option>
+        <option value="study">📚 Study</option>
+        <option value="workout">💪 Workout</option>
+        <option value="personal">👤 Personal</option>
+        <option value="grind">🔥 Grind</option>
+        <option value="rest">😴 Rest</option>
+        <option value="meal">🍽️ Meal</option>
+        <option value="social">👥 Social</option>
+      </select>
+    </div>
+    <div class="input-group"><label>Priority</label>
+      <select class="input-field" id="b-priority">
+        <option value="high">🔴 High</option>
+        <option value="medium">🟡 Medium</option>
+        <option value="low">🟢 Low</option>
+      </select>
+    </div>
+    <div style="display:flex;gap:10px;margin-top:24px;">
+      <button class="btn btn-gold w-full" onclick="saveBlock()">💾 Save Block</button>
+      <button class="btn btn-ghost" onclick="closeModal('block-modal')">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<script src="shared.js"></script>
+<script src="nav.js"></script>
+<script>
+let curDate = todayStr();
+
+const CAT_COLORS = {
+  work:'#FFD700', study:'#2196F3', workout:'#FF3333',
+  personal:'#9B59B6', grind:'#FF6B35', rest:'#00CC66',
+  meal:'#FFA500', social:'#00E5FF'
+};
+
+function renderTimeline() {
+  document.getElementById('cur-date').textContent = new Date(curDate+'T00:00:00').toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'});
+  const blocks = TH.get('schedule_' + curDate, []);
+  const tl = document.getElementById('timeline');
+  tl.innerHTML = '';
+
+  // Build 24 hour slots
+  for (let h = 0; h < 24; h++) {
+    const hStr = String(h).padStart(2,'0') + ':00';
+    const slot = document.createElement('div');
+    slot.className = 'time-slot';
+
+    const label = document.createElement('div');
+    label.className = 'time-label';
+    label.textContent = h === 0 ? '12am' : h < 12 ? `${h}am` : h === 12 ? '12pm' : `${h-12}pm`;
+    slot.appendChild(label);
+
+    const blocksCurHour = blocks.filter(b => b.start >= hStr && b.start < String(h+1).padStart(2,'0')+':00');
+
+    if (blocksCurHour.length) {
+      const wrap = document.createElement('div');
+      wrap.style.cssText='flex:1;display:flex;flex-direction:column;gap:4px;';
+      blocksCurHour.forEach((b, bi) => {
+        const block = document.createElement('div');
+        block.className = 'time-block filled';
+        block.innerHTML = `
+          <div class="block-cat" style="background:${CAT_COLORS[b.cat]||'var(--gold)'}"></div>
+          <div style="padding-left:8px;">
+            <div class="block-title">${b.title} <span style="color:var(--text3);font-size:9px;">${b.start}–${b.end}</span></div>
+            ${b.desc?`<div class="block-sub">${b.desc}</div>`:''}
+            <div style="margin-top:6px;display:flex;gap:8px;">
+              <span class="badge ${b.done?'badge-green':'badge-gold'}" onclick="toggleBlockDone('${curDate}',${blocks.indexOf(b)})" style="cursor:pointer;">${b.done?'✅ Done':'⬜ Mark Done'}</span>
+              <span onclick="deleteBlock('${curDate}',${blocks.indexOf(b)})" style="font-size:12px;color:var(--crimson);cursor:pointer;">✕</span>
+            </div>
+          </div>`;
+        wrap.appendChild(block);
+      });
+      slot.appendChild(wrap);
+    } else {
+      const empty = document.createElement('div');
+      empty.className = 'time-block';
+      empty.innerHTML = `<div style="font-size:11px;color:var(--text3);padding:8px;opacity:.4;">Free time</div>`;
+      empty.onclick = () => {
+        document.getElementById('b-start').value = hStr;
+        document.getElementById('b-end').value = String(h+1).padStart(2,'0')+':00';
+        openModal('block-modal');
+      };
+      slot.appendChild(empty);
+    }
+
+    tl.appendChild(slot);
+  }
+
+  // Productivity
+  const total = blocks.length;
+  const done = blocks.filter(b=>b.done).length;
+  const pct = total ? Math.round((done/total)*100) : 0;
+  document.getElementById('prod-score').textContent = pct + '%';
+  document.getElementById('prod-bar').style.width = pct + '%';
+}
+
+function saveBlock() {
+  const title = document.getElementById('b-title').value.trim();
+  if (!title) { toast('Enter a title','error'); return; }
+  const blocks = TH.get('schedule_' + curDate, []);
+  blocks.push({
+    start: document.getElementById('b-start').value,
+    end: document.getElementById('b-end').value,
+    title, desc: document.getElementById('b-desc').value,
+    cat: document.getElementById('b-cat').value,
+    priority: document.getElementById('b-priority').value,
+    done: false
+  });
+  blocks.sort((a,b)=>a.start.localeCompare(b.start));
+  TH.set('schedule_' + curDate, blocks);
+  closeModal('block-modal');
+  document.getElementById('b-title').value='';
+  document.getElementById('b-desc').value='';
+  TH.addXP(8);
+  toast('Block added! +8 XP','success');
+  renderTimeline();
+}
+
+function toggleBlockDone(date, idx) {
+  const blocks = TH.get('schedule_'+date,[]);
+  blocks[idx].done = !blocks[idx].done;
+  TH.set('schedule_'+date, blocks);
+  if (blocks[idx].done) { TH.addXP(15); toast('Block done! +15 XP','success'); playSuccess(); }
+  renderTimeline();
+}
+
+function deleteBlock(date, idx) {
+  const blocks = TH.get('schedule_'+date,[]);
+  blocks.splice(idx,1);
+  TH.set('schedule_'+date, blocks);
+  renderTimeline();
+}
+
+function shiftDate(dir) {
+  const d = new Date(curDate+'T00:00:00');
+  d.setDate(d.getDate()+dir);
+  curDate = d.toISOString().split('T')[0];
+  renderTimeline();
+}
+
+function clearDay() {
+  if (!confirmAction('Clear all blocks for this day?')) return;
+  TH.set('schedule_'+curDate, []);
+  renderTimeline();
+  toast('Day cleared','info');
+}
+
+function copyYesterday() {
+  const prev = new Date(curDate+'T00:00:00');
+  prev.setDate(prev.getDate()-1);
+  const prevStr = prev.toISOString().split('T')[0];
+  const prevBlocks = TH.get('schedule_'+prevStr,[]);
+  if (!prevBlocks.length) { toast('No blocks on previous day','warning'); return; }
+  const cur = TH.get('schedule_'+curDate,[]);
+  TH.set('schedule_'+curDate, [...cur, ...prevBlocks.map(b=>({...b,done:false}))]);
+  renderTimeline();
+  toast(`Copied ${prevBlocks.length} blocks from yesterday!`,'success');
+}
+
+document.addEventListener('DOMContentLoaded', renderTimeline);
+</script>
+</body>
+</html>

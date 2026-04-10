@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Motivate — TRACK HOT 🔥</title>
+<link rel="stylesheet" href="style.css">
+<style>
+.quote-card{
+  background:var(--panel);border:var(--border-gold);border-radius:var(--radius-lg);
+  padding:40px 32px;text-align:center;position:relative;overflow:hidden;
+  animation:fade-in .5s ease;
+}
+.quote-card::before{
+  content:'❝';position:absolute;top:-20px;left:20px;
+  font-size:120px;color:rgba(255,215,0,.05);font-family:serif;line-height:1;
+}
+.quote-text{font-family:var(--font-italic);font-size:clamp(18px,3vw,26px);color:var(--text);font-style:italic;line-height:1.6;}
+.quote-author{font-family:var(--font-hud);font-size:11px;letter-spacing:3px;color:var(--gold);margin-top:20px;text-transform:uppercase;}
+.affirmation-card{
+  padding:20px 24px;background:var(--dark3);border-radius:10px;
+  border-left:4px solid var(--gold);cursor:pointer;transition:all .2s;
+}
+.affirmation-card:hover{border-left-color:var(--crimson);transform:translateX(4px);}
+</style>
+</head>
+<body>
+<canvas id="bg-canvas"></canvas>
+<div class="wrapper">
+<main class="page">
+<div class="page-inner">
+  <div class="page-title">MOTIVATE</div>
+  <div class="page-sub">Fuel The Fire Within</div>
+
+  <!-- DAILY QUOTE -->
+  <div class="quote-card mb-24" id="main-quote-card">
+    <div class="quote-text" id="main-quote">Loading...</div>
+    <div class="quote-author" id="main-author">— TRACK HOT</div>
+    <button class="btn btn-ghost btn-sm mt-24" onclick="nextMainQuote()">Next Quote →</button>
+    <button class="btn btn-ghost btn-sm mt-8" onclick="copyQuote()">📋 Copy</button>
+  </div>
+
+  <!-- CATEGORIES -->
+  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:24px;">
+    <button class="btn btn-gold btn-sm" onclick="loadCategory('discipline')">💪 Discipline</button>
+    <button class="btn btn-ghost btn-sm" onclick="loadCategory('success')">🏆 Success</button>
+    <button class="btn btn-ghost btn-sm" onclick="loadCategory('grind')">🔥 Grind</button>
+    <button class="btn btn-ghost btn-sm" onclick="loadCategory('mindset')">🧠 Mindset</button>
+    <button class="btn btn-ghost btn-sm" onclick="loadCategory('fear')">💀 Face Fear</button>
+    <button class="btn btn-ghost btn-sm" onclick="loadCategory('time')">⏱️ Time</button>
+  </div>
+
+  <!-- QUOTE LIST -->
+  <div class="section-title" id="cat-title">💪 Discipline</div>
+  <div id="quote-list" style="display:flex;flex-direction:column;gap:12px;margin-bottom:40px;"></div>
+
+  <!-- AFFIRMATIONS -->
+  <div class="divider"></div>
+  <div class="section-title">🌟 Daily Affirmations</div>
+  <div style="font-size:13px;color:var(--text2);margin-bottom:16px;">Click each one. Say it out loud. Mean it.</div>
+  <div id="affirmations-list" style="display:flex;flex-direction:column;gap:10px;margin-bottom:40px;"></div>
+
+  <!-- WARRIOR MANTRAS -->
+  <div class="divider"></div>
+  <div class="section-title">⚔️ Warrior Mantras</div>
+  <div class="grid-2 mb-24" id="mantras-grid"></div>
+
+  <!-- CUSTOM QUOTE -->
+  <div class="card">
+    <div class="section-title">✍️ Add My Own Quote</div>
+    <div class="input-group"><label>Your Quote</label><textarea class="input-field" id="custom-quote" rows="3" placeholder="Write your personal battle cry..."></textarea></div>
+    <div class="input-group"><label>Author / Source</label><input class="input-field" id="custom-author" placeholder="— Me, to myself"></div>
+    <button class="btn btn-gold btn-sm mt-8" onclick="saveCustomQuote()">💾 Save Quote</button>
+    <div id="custom-quotes-list" style="margin-top:20px;display:flex;flex-direction:column;gap:10px;"></div>
+  </div>
+
+</div>
+</main>
+</div>
+<script src="shared.js"></script>
+<script src="nav.js"></script>
+<script>
+const QUOTES_DB = {
+  discipline:[
+    {q:'"We are what we repeatedly do. Excellence, then, is not an act, but a habit."',a:'Aristotle'},
+    {q:'"Discipline is the bridge between goals and accomplishment."',a:'Jim Rohn'},
+    {q:'"The more disciplined you become, the easier life gets."',a:'Steve Pavlina'},
+    {q:'"Discipline will take you farther than motivation ever will."',a:'Unknown'},
+    {q:'"Do what you have to do until you can do what you want to do."',a:'Oprah Winfrey'},
+    {q:'"Self-discipline is the magic power that makes you virtually unstoppable."',a:'Dan Kennedy'},
+  ],
+  success:[
+    {q:'"Success is not final, failure is not fatal: it is the courage to continue that counts."',a:'Winston Churchill'},
+    {q:'"The secret to success is to know something nobody else knows."',a:'Aristotle Onassis'},
+    {q:'"Success is walking from failure to failure with no loss of enthusiasm."',a:'Winston Churchill'},
+    {q:'"I find that the harder I work, the more luck I seem to have."',a:'Thomas Jefferson'},
+    {q:'"Don\'t watch the clock; do what it does. Keep going."',a:'Sam Levenson'},
+  ],
+  grind:[
+    {q:'"Sleep is for the weak. Grind when the world sleeps."',a:'Unknown'},
+    {q:'"Every second you waste, your competition gains."',a:'TRACK HOT'},
+    {q:'"Suffer today. Dominate tomorrow."',a:'Unknown'},
+    {q:'"The grind never stops. It only pauses when you\'re dead."',a:'TRACK HOT'},
+    {q:'"Your comfort zone is your prison. Break free."',a:'TRACK HOT'},
+    {q:'"Pain is weakness leaving the body."',a:'US Marines'},
+  ],
+  mindset:[
+    {q:'"Whether you think you can or think you can\'t, you\'re right."',a:'Henry Ford'},
+    {q:'"The mind is everything. What you think, you become."',a:'Buddha'},
+    {q:'"You are confined only by the walls you build yourself."',a:'Andrew Murphy'},
+    {q:'"Champions aren\'t made in gyms. They are made from something deep inside them."',a:'Muhammad Ali'},
+    {q:'"The man who masters himself can conquer the world."',a:'Unknown'},
+  ],
+  fear:[
+    {q:'"Do the thing you fear most and the death of fear is certain."',a:'Mark Twain'},
+    {q:'"Fear is the enemy of success. Defeat your fear, defeat your limits."',a:'Unknown'},
+    {q:'"The cave you fear to enter holds the treasure you seek."',a:'Joseph Campbell'},
+    {q:'"I learned that courage was not the absence of fear, but the triumph over it."',a:'Nelson Mandela'},
+    {q:'"Everything you want is on the other side of fear."',a:'Jack Canfield'},
+  ],
+  time:[
+    {q:'"Don\'t count the days, make the days count."',a:'Muhammad Ali'},
+    {q:'"Lost time is never found again."',a:'Benjamin Franklin'},
+    {q:'"How you spend your time is how you spend your life."',a:'Unknown'},
+    {q:'"Yesterday is gone. Tomorrow has not yet come. We have only today."',a:'Mother Teresa'},
+    {q:'"Time waits for no one. Make every moment legendary."',a:'TRACK HOT'},
+  ],
+};
+
+const AFFIRMATIONS = [
+  'I am unstoppable. I pursue my goals with relentless intensity.',
+  'Every day I become stronger, more disciplined, more focused.',
+  'I choose discipline over comfort, every single time.',
+  'I am the master of my mind, body, and destiny.',
+  'I do not negotiate with weakness. I destroy it.',
+  'My past does not define me. My actions today do.',
+  'I am worthy of every goal I am chasing.',
+  'I work while others sleep. I execute while others procrastinate.',
+  'Fear is fuel. I channel it into action.',
+  'My consistency is my superpower.',
+];
+
+const MANTRAS = [
+  {icon:'🔥',text:'NO DAYS OFF'},
+  {icon:'⚔️',text:'EXECUTE DAILY'},
+  {icon:'💀',text:'FEAR NO ONE'},
+  {icon:'👑',text:'I AM THE MISSION'},
+  {icon:'💪',text:'BUILT DIFFERENT'},
+  {icon:'🛡️',text:'UNBREAKABLE MIND'},
+];
+
+let mainQuoteIdx = 0;
+let curCategory = 'discipline';
+
+function nextMainQuote() {
+  const all = Object.values(QUOTES_DB).flat();
+  mainQuoteIdx = (mainQuoteIdx + 1) % all.length;
+  document.getElementById('main-quote').textContent = all[mainQuoteIdx].q;
+  document.getElementById('main-author').textContent = '— ' + all[mainQuoteIdx].a;
+}
+
+function copyQuote() {
+  const text = document.getElementById('main-quote').textContent;
+  navigator.clipboard?.writeText(text).then(()=>toast('Copied!','success')).catch(()=>toast('Copy failed','error'));
+}
+
+function loadCategory(cat) {
+  curCategory = cat;
+  const LABELS={discipline:'💪 Discipline',success:'🏆 Success',grind:'🔥 Grind',mindset:'🧠 Mindset',fear:'💀 Face Fear',time:'⏱️ Time'};
+  document.getElementById('cat-title').textContent = LABELS[cat]||cat;
+  const quotes = QUOTES_DB[cat]||[];
+  document.getElementById('quote-list').innerHTML = quotes.map((q,i)=>`
+    <div style="padding:20px 24px;background:var(--dark3);border-radius:10px;border-left:4px solid var(--gold2);">
+      <div style="font-family:var(--font-italic);font-size:16px;color:var(--text);font-style:italic;line-height:1.5;">${q.q}</div>
+      <div style="font-family:var(--font-hud);font-size:10px;color:var(--gold);margin-top:10px;letter-spacing:2px;">— ${q.a}</div>
+    </div>`).join('');
+}
+
+function saveCustomQuote() {
+  const q = document.getElementById('custom-quote').value.trim();
+  if (!q) return;
+  const quotes = TH.get('custom_quotes',[]);
+  quotes.unshift({q, a:document.getElementById('custom-author').value||'— Me', date:todayStr()});
+  TH.set('custom_quotes',quotes);
+  document.getElementById('custom-quote').value='';
+  document.getElementById('custom-author').value='';
+  renderCustomQuotes();
+  toast('Quote saved!','success');
+}
+
+function renderCustomQuotes() {
+  const quotes = TH.get('custom_quotes',[]);
+  document.getElementById('custom-quotes-list').innerHTML = quotes.map((q,i)=>`
+    <div style="padding:16px;background:var(--dark3);border-radius:8px;border-left:3px solid var(--purple);">
+      <div style="font-style:italic;font-size:14px;">${q.q}</div>
+      <div style="font-family:var(--font-hud);font-size:10px;color:var(--purple);margin-top:8px;">${q.a}</div>
+    </div>`).join('');
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  const all = Object.values(QUOTES_DB).flat();
+  mainQuoteIdx = Math.floor(Math.random()*all.length);
+  document.getElementById('main-quote').textContent = all[mainQuoteIdx].q;
+  document.getElementById('main-author').textContent = '— ' + all[mainQuoteIdx].a;
+
+  loadCategory('discipline');
+
+  document.getElementById('affirmations-list').innerHTML = AFFIRMATIONS.map((a,i)=>`
+    <div class="affirmation-card" onclick="this.style.borderLeftColor='var(--green)';this.style.background='rgba(0,255,136,.05)';toast('Affirmed! 💪','success')">
+      <span style="font-size:14px;">✊ ${a}</span>
+    </div>`).join('');
+
+  document.getElementById('mantras-grid').innerHTML = MANTRAS.map(m=>`
+    <div class="card" style="text-align:center;padding:28px;cursor:pointer;transition:all .2s;" onclick="this.style.borderColor='var(--crimson)';toast('${m.text}! 🔥','success')">
+      <div style="font-size:40px;margin-bottom:8px;">${m.icon}</div>
+      <div style="font-family:var(--font-display);font-size:22px;letter-spacing:3px;color:var(--gold);">${m.text}</div>
+    </div>`).join('');
+
+  renderCustomQuotes();
+  setInterval(nextMainQuote, 15000);
+});
+</script>
+</body>
+</html>

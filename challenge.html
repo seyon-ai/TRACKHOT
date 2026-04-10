@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Challenges — TRACK HOT 🔥</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="bg-canvas"></canvas>
+<div class="wrapper">
+<main class="page">
+<div class="page-inner">
+
+  <div class="page-title">CHALLENGES</div>
+  <div class="page-sub">Push Limits. Break Records. Dominate.</div>
+
+  <div style="display:flex;gap:12px;margin-bottom:32px;flex-wrap:wrap;">
+    <button class="btn btn-gold" onclick="openModal('add-challenge-modal')">+ Custom Challenge</button>
+    <button class="btn btn-ghost" onclick="showTab('active')">⚡ Active</button>
+    <button class="btn btn-ghost" onclick="showTab('preset')">🏆 Preset Challenges</button>
+    <button class="btn btn-ghost" onclick="showTab('completed')">✅ Completed</button>
+  </div>
+
+  <!-- TABS -->
+  <div id="tab-active">
+    <div class="section-title">⚡ Active Challenges</div>
+    <div id="active-challenges" class="grid-auto"></div>
+  </div>
+
+  <div id="tab-preset" style="display:none;">
+    <div class="section-title">🏆 Preset Challenges</div>
+    <div class="grid-3" id="preset-challenges"></div>
+  </div>
+
+  <div id="tab-completed" style="display:none;">
+    <div class="section-title">✅ Completed</div>
+    <div id="completed-challenges" class="grid-auto"></div>
+  </div>
+
+</div>
+</main>
+</div>
+
+<!-- ADD CHALLENGE MODAL -->
+<div class="modal-overlay" id="add-challenge-modal">
+  <div class="modal-box">
+    <button class="modal-close" onclick="closeModal('add-challenge-modal')">✕</button>
+    <div style="font-family:var(--font-display);font-size:28px;letter-spacing:3px;color:var(--gold);margin-bottom:24px;">NEW CHALLENGE</div>
+    <div class="input-group"><label>Challenge Name *</label><input class="input-field" id="c-name" placeholder="75 Hard, No Sugar 30 Days..."></div>
+    <div class="input-group"><label>Description</label><textarea class="input-field" id="c-desc" placeholder="What are the rules?"></textarea></div>
+    <div class="grid-2">
+      <div class="input-group"><label>Duration (days)</label><input type="number" class="input-field" id="c-days" value="30" min="1"></div>
+      <div class="input-group">
+        <label>Difficulty</label>
+        <select class="input-field" id="c-diff">
+          <option value="easy">🟢 Easy</option>
+          <option value="medium">🟡 Medium</option>
+          <option value="hard">🔴 Hard</option>
+          <option value="extreme">💀 Extreme</option>
+        </select>
+      </div>
+    </div>
+    <div class="input-group"><label>Reward / Why it matters</label><input class="input-field" id="c-reward" placeholder="What do you win?"></div>
+    <div style="display:flex;gap:10px;margin-top:24px;">
+      <button class="btn btn-gold w-full" onclick="saveChallenge()">🏆 Start Challenge</button>
+      <button class="btn btn-ghost" onclick="closeModal('add-challenge-modal')">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<script src="shared.js"></script>
+<script src="nav.js"></script>
+<script>
+const PRESETS = [
+  { icon:'💧', name:'75 Hard', days:75, diff:'extreme', desc:'2 workouts/day, diet, no alcohol, read 10 pages, progress photo', reward:'Total mental transformation' },
+  { icon:'🚫', name:'No Fap 30 Days', days:30, diff:'hard', desc:'Complete abstinence for 30 days', reward:'Testosterone surge, confidence boost' },
+  { icon:'🌅', name:'5AM Club 21 Days', days:21, diff:'medium', desc:'Wake up at 5AM every single day', reward:'Mastery over mornings' },
+  { icon:'📚', name:'Read 30 Books', days:90, diff:'medium', desc:'Read at minimum 30 pages per day', reward:'Knowledge empire' },
+  { icon:'💪', name:'100 Pushups Daily', days:30, diff:'hard', desc:'100 pushups every single day no matter what', reward:'Elite upper body strength' },
+  { icon:'🍽️', name:'No Junk 60 Days', days:60, diff:'hard', desc:'Zero junk food, zero sugar, zero fast food', reward:'Body transformation' },
+  { icon:'📵', name:'Digital Detox 7 Days', days:7, diff:'medium', desc:'No social media, no YouTube, no Netflix', reward:'Mental clarity and focus' },
+  { icon:'🏃', name:'Run Every Day 30 Days', days:30, diff:'hard', desc:'Run at least 1 mile every single day', reward:'Cardiovascular beast mode' },
+  { icon:'🧘', name:'Meditate 30 Days', days:30, diff:'easy', desc:'Meditate at least 10 minutes daily', reward:'Inner peace, reduced anxiety' },
+  { icon:'💰', name:'Save $1000 Challenge', days:30, diff:'medium', desc:'Spend zero on luxuries, save every penny', reward:'Financial discipline' },
+  { icon:'🌙', name:'10PM Sleep Challenge', days:14, diff:'medium', desc:'Be in bed by 10PM every night', reward:'Peak recovery, energy levels' },
+  { icon:'✍️', name:'Journal 100 Days', days:100, diff:'easy', desc:'Write at least 1 page in journal daily', reward:'Self-awareness mastery' },
+];
+
+function showTab(tab) {
+  ['active','preset','completed'].forEach(t => {
+    document.getElementById('tab-'+t).style.display = t===tab ? 'block' : 'none';
+  });
+  if (tab==='preset') renderPresets();
+  if (tab==='active') renderActiveChallenges();
+  if (tab==='completed') renderCompleted();
+}
+
+function renderActiveChallenges() {
+  const challenges = TH.getChallenges().filter(c=>!c.completed);
+  const el = document.getElementById('active-challenges');
+  if (!challenges.length) {
+    el.innerHTML=`<div style="text-align:center;padding:60px 20px;grid-column:1/-1;">
+      <div style="font-size:64px;margin-bottom:16px;">🏆</div>
+      <div style="color:var(--text3);font-family:var(--font-hud);font-size:12px;">NO ACTIVE CHALLENGES<br><br><a href="#" onclick="showTab('preset')" style="color:var(--gold);">Browse Preset Challenges →</a></div>
+    </div>`; return;
+  }
+  const today = todayStr();
+  el.innerHTML = challenges.map((c,i)=>{
+    const start = new Date(c.startDate);
+    const elapsed = Math.floor((Date.now()-start)/86400000);
+    const pct = Math.min((elapsed/c.days)*100,100);
+    const remaining = Math.max(c.days-elapsed,0);
+    const DIFF_COLORS={easy:'var(--green)',medium:'var(--gold)',hard:'var(--orange)',extreme:'var(--crimson)'};
+    const markedToday = c.checkins?.includes(today);
+    return `
+    <div class="card">
+      <div class="flex-between mb-8">
+        <span style="font-size:28px;">${c.icon||'🏆'}</span>
+        <span class="badge" style="background:rgba(255,215,0,.1);color:${DIFF_COLORS[c.diff]};border-color:${DIFF_COLORS[c.diff]};">${c.diff?.toUpperCase()}</span>
+      </div>
+      <div style="font-family:var(--font-hud);font-size:13px;letter-spacing:1px;color:var(--gold);margin-bottom:6px;">${c.name}</div>
+      <div style="font-size:13px;color:var(--text2);margin-bottom:14px;line-height:1.4;">${c.desc}</div>
+      <div class="flex-between mb-8">
+        <span style="font-family:var(--font-hud);font-size:10px;color:var(--text3);">Day ${elapsed}/${c.days}</span>
+        <span style="font-family:var(--font-hud);font-size:10px;color:var(--gold);">${remaining} days left</span>
+      </div>
+      <div class="progress-wrap mb-16"><div class="progress-fill" style="width:${pct}%"></div></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button class="btn btn-sm ${markedToday?'btn-green':'btn-gold'}" onclick="checkIn(${TH.getChallenges().indexOf(c)})">${markedToday?'✅ Checked In':'☑️ Check In'}</button>
+        <button class="btn btn-ghost btn-sm" onclick="completeChallenge(${TH.getChallenges().indexOf(c)})">🏆 Complete</button>
+        <button class="btn btn-red btn-sm" onclick="deleteChallenge(${TH.getChallenges().indexOf(c)})">✕</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function renderPresets() {
+  document.getElementById('preset-challenges').innerHTML = PRESETS.map((p,i)=>`
+    <div class="card">
+      <div style="font-size:32px;margin-bottom:10px;">${p.icon}</div>
+      <div style="font-family:var(--font-hud);font-size:12px;letter-spacing:2px;color:var(--gold);">${p.name}</div>
+      <div style="font-family:var(--font-hud);font-size:10px;color:var(--text3);margin:6px 0;">${p.days} DAYS · ${p.diff.toUpperCase()}</div>
+      <div style="font-size:13px;color:var(--text2);margin-bottom:8px;line-height:1.4;">${p.desc}</div>
+      <div style="font-size:12px;color:var(--green);margin-bottom:14px;">🏆 ${p.reward}</div>
+      <button class="btn btn-gold btn-sm w-full" onclick="startPreset(${i})">⚔️ Accept Challenge</button>
+    </div>`).join('');
+}
+
+function renderCompleted() {
+  const done = TH.getChallenges().filter(c=>c.completed);
+  const el = document.getElementById('completed-challenges');
+  if (!done.length) { el.innerHTML='<div style="color:var(--text3);text-align:center;padding:40px;">No completed challenges yet.</div>'; return; }
+  el.innerHTML = done.map(c=>`
+    <div class="card card-green">
+      <div style="font-size:32px;margin-bottom:8px;">${c.icon||'🏆'}</div>
+      <div style="font-family:var(--font-hud);font-size:12px;color:var(--green);">✅ ${c.name}</div>
+      <div style="font-size:12px;color:var(--text3);margin-top:6px;">${c.days} days completed</div>
+    </div>`).join('');
+}
+
+function saveChallenge() {
+  const name = document.getElementById('c-name').value.trim();
+  if (!name) { toast('Enter a challenge name','error'); return; }
+  const challenges = TH.getChallenges();
+  challenges.push({
+    name, desc:document.getElementById('c-desc').value,
+    days:parseInt(document.getElementById('c-days').value)||30,
+    diff:document.getElementById('c-diff').value,
+    reward:document.getElementById('c-reward').value,
+    icon:'🏆', startDate:new Date().toISOString(),
+    checkins:[], completed:false
+  });
+  TH.saveChallenges(challenges);
+  closeModal('add-challenge-modal');
+  TH.addXP(30);
+  toast('Challenge started! +30 XP 🔥','success');
+  renderActiveChallenges();
+}
+
+function startPreset(i) {
+  const p = PRESETS[i];
+  const challenges = TH.getChallenges();
+  challenges.push({ ...p, startDate:new Date().toISOString(), checkins:[], completed:false });
+  TH.saveChallenges(challenges);
+  TH.addXP(30);
+  toast(`"${p.name}" challenge started! +30 XP`,'success');
+  showTab('active');
+}
+
+function checkIn(i) {
+  const challenges = TH.getChallenges();
+  if (!challenges[i].checkins) challenges[i].checkins=[];
+  const today = todayStr();
+  if (!challenges[i].checkins.includes(today)) {
+    challenges[i].checkins.push(today);
+    TH.saveChallenges(challenges);
+    TH.addXP(15);
+    toast('✅ Check-in done! +15 XP','success');
+    playSuccess();
+    renderActiveChallenges();
+  } else toast('Already checked in today!','warning');
+}
+
+function completeChallenge(i) {
+  if (!confirmAction('Mark this challenge as complete?')) return;
+  const challenges = TH.getChallenges();
+  challenges[i].completed=true;
+  TH.saveChallenges(challenges);
+  TH.addXP(100);
+  toast('🏆 CHALLENGE COMPLETE! +100 XP!','success');
+  playSuccess();
+  renderActiveChallenges();
+}
+
+function deleteChallenge(i) {
+  if (!confirmAction('Delete this challenge?')) return;
+  const challenges = TH.getChallenges();
+  challenges.splice(i,1);
+  TH.saveChallenges(challenges);
+  renderActiveChallenges();
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  renderActiveChallenges();
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Grind Mode — TRACK HOT 🔥</title>
+<link rel="stylesheet" href="style.css">
+<style>
+body.grind-active{background:#050000!important;}
+body.grind-active #bg-canvas{opacity:.3;}
+.grind-timer{
+  font-family:var(--font-hud);font-size:clamp(56px,12vw,120px);
+  color:var(--crimson);letter-spacing:8px;text-align:center;
+  text-shadow:0 0 40px rgba(220,20,60,.8),0 0 80px rgba(220,20,60,.4);
+  animation:glow-pulse 1.5s ease-in-out infinite;
+}
+.grind-btn-start{
+  font-family:var(--font-display);font-size:28px;letter-spacing:4px;
+  padding:20px 60px;background:linear-gradient(135deg,var(--blood),var(--crimson));
+  border:2px solid var(--crimson);border-radius:12px;color:#fff;cursor:pointer;
+  transition:all .2s;text-transform:uppercase;
+  box-shadow:0 0 30px rgba(220,20,60,.4);
+}
+.grind-btn-start:hover{transform:scale(1.04);box-shadow:0 0 50px rgba(220,20,60,.7);}
+.session-card{
+  padding:16px;background:var(--dark3);border-radius:10px;
+  border-left:3px solid var(--crimson);margin-bottom:8px;
+}
+</style>
+</head>
+<body>
+<canvas id="bg-canvas"></canvas>
+<div class="wrapper">
+<main class="page">
+<div class="page-inner">
+
+  <div class="page-title" style="color:var(--crimson);">GRIND MODE</div>
+  <div class="page-sub">NO EXCUSES — NO MERCY — EXECUTE</div>
+
+  <!-- MAIN GRIND AREA -->
+  <div class="card card-red mb-24" style="text-align:center;padding:48px 24px;">
+    <div style="font-size:64px;margin-bottom:16px;animation:flame .8s ease-in-out infinite;">🔥</div>
+
+    <!-- STATUS -->
+    <div id="grind-status" style="font-family:var(--font-hud);font-size:11px;letter-spacing:4px;color:var(--text3);margin-bottom:20px;">READY TO GRIND</div>
+
+    <!-- TIMER -->
+    <div class="grind-timer" id="grind-timer">00:00:00</div>
+    <div style="font-family:var(--font-hud);font-size:11px;letter-spacing:3px;color:var(--text2);margin-top:8px;" id="grind-xp-live">+0 XP</div>
+
+    <!-- CONTROLS -->
+    <div style="display:flex;gap:16px;justify-content:center;flex-wrap:wrap;margin-top:32px;" id="grind-controls">
+      <button class="grind-btn-start" id="grind-start-btn" onclick="startGrind()">⚔️ START GRIND</button>
+    </div>
+
+    <div id="grind-active-controls" style="display:none;flex-direction:column;align-items:center;gap:16px;">
+      <div style="display:flex;gap:16px;flex-wrap:wrap;justify-content:center;">
+        <button class="btn btn-ghost btn-lg" onclick="pauseGrind()" id="pause-btn">⏸ Pause</button>
+        <button class="btn btn-red btn-lg" onclick="stopGrind()">⏹ End Session</button>
+      </div>
+      <input class="input-field" id="grind-task-live" placeholder="What are you grinding on?" style="max-width:400px;text-align:center;">
+    </div>
+
+    <!-- SESSION CONFIG -->
+    <div id="grind-config" style="max-width:500px;margin:24px auto 0;display:flex;flex-direction:column;gap:12px;">
+      <div class="input-group">
+        <label>Session Goal</label>
+        <input class="input-field" id="grind-goal" placeholder="e.g. Finish landing page, 3 chapters of book...">
+      </div>
+      <div class="grid-2">
+        <div class="input-group">
+          <label>Mode</label>
+          <select class="input-field" id="grind-mode-type">
+            <option value="deep">🧠 Deep Work</option>
+            <option value="study">📚 Study Grind</option>
+            <option value="creative">🎨 Creative</option>
+            <option value="physical">💪 Physical</option>
+            <option value="build">🔨 Build</option>
+          </select>
+        </div>
+        <div class="input-group">
+          <label>Intensity</label>
+          <select class="input-field" id="grind-intensity">
+            <option value="medium">⚡ Medium</option>
+            <option value="high">🔥 High</option>
+            <option value="extreme">💀 Extreme (no breaks)</option>
+          </select>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- GRIND STATS -->
+  <div class="grid-4 mb-24">
+    <div class="stat-box"><div class="stat-number" id="gs-total">0</div><div class="stat-label">Total Sessions</div></div>
+    <div class="stat-box"><div class="stat-number" id="gs-minutes">0</div><div class="stat-label">Total Minutes</div></div>
+    <div class="stat-box"><div class="stat-number" id="gs-best">0</div><div class="stat-label">Best Session (min)</div></div>
+    <div class="stat-box"><div class="stat-number" id="gs-today">0</div><div class="stat-label">Today's Sessions</div></div>
+  </div>
+
+  <!-- MOTIVATIONAL QUOTES (rotate) -->
+  <div class="card card-red mb-24" style="text-align:center;padding:24px;">
+    <div style="font-family:var(--font-italic);font-size:20px;color:var(--text);font-style:italic;line-height:1.5;" id="grind-quote"></div>
+    <div style="font-family:var(--font-hud);font-size:10px;color:var(--text3);margin-top:10px;">— GRIND WISDOM</div>
+    <button class="btn btn-ghost btn-sm mt-16" onclick="nextQuote()">Next Quote →</button>
+  </div>
+
+  <!-- RECENT SESSIONS -->
+  <div class="section-title">📋 Recent Sessions</div>
+  <div id="sessions-list"></div>
+
+</div>
+</main>
+</div>
+
+<script src="shared.js"></script>
+<script src="nav.js"></script>
+<script>
+const GRIND_QUOTES = [
+  '"Sleep is for the weak. Grind when the world sleeps."',
+  '"Every second you waste, your competition gains."',
+  '"Pain is weakness leaving the body."',
+  '"You don\'t get what you wish for. You get what you work for."',
+  '"Comfort is the enemy of progress."',
+  '"The grind never stops. It only pauses when you\'re dead."',
+  '"Discipline will take you farther than motivation ever will."',
+  '"Suffer today. Dominate tomorrow."',
+  '"Your future self is watching. Don\'t disappoint him."',
+  '"Champions are made in the moments they want to quit but don\'t."',
+];
+let qIdx = 0;
+let grindStart = null, grindPaused = false, grindInterval = null, grindSeconds = 0;
+
+function startGrind() {
+  grindStart = Date.now();
+  grindSeconds = 0;
+  grindPaused = false;
+  document.getElementById('grind-controls').style.display = 'none';
+  document.getElementById('grind-config').style.display = 'none';
+  document.getElementById('grind-active-controls').style.display = 'flex';
+  document.getElementById('grind-status').textContent = 'GRINDING...';
+  document.body.classList.add('grind-active');
+  grindInterval = setInterval(() => {
+    if (!grindPaused) {
+      grindSeconds++;
+      document.getElementById('grind-timer').textContent = formatTime(grindSeconds);
+      document.getElementById('grind-xp-live').textContent = `+${Math.floor(grindSeconds/60)*2} XP`;
+    }
+  }, 1000);
+  toast('🔥 GRIND SESSION STARTED! LOCK IN!','success');
+  playBeep(660, .2, 'square');
+}
+
+function pauseGrind() {
+  grindPaused = !grindPaused;
+  document.getElementById('pause-btn').textContent = grindPaused ? '▶ Resume' : '⏸ Pause';
+  document.getElementById('grind-status').textContent = grindPaused ? 'PAUSED' : 'GRINDING...';
+}
+
+function stopGrind() {
+  if (!grindStart) return;
+  clearInterval(grindInterval);
+  const mins = Math.floor(grindSeconds / 60);
+  const xp = mins * 2 + (mins >= 30 ? 20 : 0) + (mins >= 60 ? 50 : 0);
+  const session = {
+    date: new Date().toISOString(),
+    goal: document.getElementById('grind-goal').value || 'General grind',
+    task: document.getElementById('grind-task-live').value || '',
+    mode: document.getElementById('grind-mode-type').value,
+    intensity: document.getElementById('grind-intensity').value,
+    duration: grindSeconds,
+    minutes: mins,
+    xp
+  };
+  TH.saveGrindSession(session);
+  TH.addXP(xp);
+
+  const s = TH.getStats();
+  s.grindMinutes = (s.grindMinutes || 0) + mins;
+  TH.set('stats', s);
+
+  document.body.classList.remove('grind-active');
+  document.getElementById('grind-controls').style.display = 'flex';
+  document.getElementById('grind-config').style.display = 'flex';
+  document.getElementById('grind-active-controls').style.display = 'none';
+  document.getElementById('grind-timer').textContent = '00:00:00';
+  document.getElementById('grind-status').textContent = 'SESSION COMPLETE';
+  grindStart = null; grindSeconds = 0;
+
+  toast(`💪 Session done! ${mins} minutes · +${xp} XP`, 'success');
+  playSuccess();
+  loadGrindStats();
+  renderSessions();
+}
+
+function loadGrindStats() {
+  const sessions = TH.getGrindSessions();
+  const today = todayStr();
+  document.getElementById('gs-total').textContent = sessions.length;
+  document.getElementById('gs-minutes').textContent = sessions.reduce((a,s)=>a+(s.minutes||0),0);
+  document.getElementById('gs-best').textContent = sessions.length ? Math.max(...sessions.map(s=>s.minutes||0)) : 0;
+  document.getElementById('gs-today').textContent = sessions.filter(s=>s.date?.startsWith(today)).length;
+}
+
+function renderSessions() {
+  const sessions = TH.getGrindSessions().slice(0,10);
+  const el = document.getElementById('sessions-list');
+  if (!sessions.length) { el.innerHTML='<div style="color:var(--text3);text-align:center;padding:40px;">No sessions yet. Start grinding!</div>'; return; }
+  el.innerHTML = sessions.map(s=>`
+    <div class="session-card">
+      <div class="flex-between">
+        <div>
+          <span style="font-family:var(--font-hud);font-size:11px;letter-spacing:1px;color:var(--crimson);">${s.mode?.toUpperCase()||'GRIND'}</span>
+          <span style="font-size:13px;color:var(--text);margin-left:10px;">${s.goal||'General grind'}</span>
+        </div>
+        <span class="badge badge-red">${s.minutes||0} min</span>
+      </div>
+      <div style="font-family:var(--font-hud);font-size:10px;color:var(--text3);margin-top:6px;">
+        ${new Date(s.date).toLocaleDateString()} · +${s.xp||0} XP · ${s.intensity||'medium'}
+      </div>
+    </div>`).join('');
+}
+
+function nextQuote() {
+  qIdx = (qIdx + 1) % GRIND_QUOTES.length;
+  document.getElementById('grind-quote').textContent = GRIND_QUOTES[qIdx];
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  document.getElementById('grind-quote').textContent = GRIND_QUOTES[Math.floor(Math.random()*GRIND_QUOTES.length)];
+  loadGrindStats();
+  renderSessions();
+  setInterval(nextQuote, 8000);
+});
+</script>
+</body>
+</html>

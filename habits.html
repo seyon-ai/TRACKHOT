@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Habits — TRACK HOT 🔥</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="bg-canvas"></canvas>
+<div class="wrapper">
+<main class="page">
+<div class="page-inner">
+
+  <div class="page-title">HABITS</div>
+  <div class="page-sub">Build Atomic Habits. Become Unstoppable.</div>
+
+  <div style="display:flex;gap:12px;margin-bottom:32px;flex-wrap:wrap;">
+    <button class="btn btn-gold" onclick="openModal('add-habit-modal')">+ New Habit</button>
+    <div style="font-family:var(--font-hud);font-size:11px;color:var(--text2);display:flex;align-items:center;gap:8px;">
+      <span>Today:</span> <span id="today-label"></span>
+    </div>
+  </div>
+
+  <!-- TODAY PROGRESS -->
+  <div class="card mb-24">
+    <div class="flex-between mb-8">
+      <div style="font-family:var(--font-hud);font-size:12px;letter-spacing:2px;color:var(--gold);">⚡ TODAY'S COMPLETION</div>
+      <div style="font-family:var(--font-hud);font-size:13px;color:var(--gold);" id="habit-pct">0%</div>
+    </div>
+    <div class="progress-wrap mb-8"><div class="progress-fill progress-fill-green" id="habit-prog-bar" style="width:0%"></div></div>
+    <div style="font-family:var(--font-hud);font-size:10px;color:var(--text3);" id="habit-count-label">0 / 0 habits done</div>
+  </div>
+
+  <!-- HABITS GRID -->
+  <div id="habits-list" class="grid-auto"></div>
+
+  <div id="no-habits" style="text-align:center;padding:60px;display:none;">
+    <div style="font-size:64px;">⚡</div>
+    <div style="font-family:var(--font-hud);font-size:13px;color:var(--text3);margin-top:16px;">BUILD YOUR FIRST HABIT</div>
+  </div>
+
+  <!-- HABIT HEATMAP -->
+  <div class="divider"></div>
+  <div class="section-title">🗓️ 30-Day Habit Heatmap</div>
+  <div id="heatmap-wrap"></div>
+
+</div>
+</main>
+</div>
+
+<!-- ADD HABIT MODAL -->
+<div class="modal-overlay" id="add-habit-modal">
+  <div class="modal-box">
+    <button class="modal-close" onclick="closeModal('add-habit-modal')">✕</button>
+    <div style="font-family:var(--font-display);font-size:28px;letter-spacing:3px;color:var(--gold);margin-bottom:24px;">NEW HABIT</div>
+    <div class="input-group"><label>Habit Name *</label><input class="input-field" id="h-name" placeholder="Morning Workout, Read Daily..."></div>
+    <div class="grid-2">
+      <div class="input-group"><label>Icon / Emoji</label><input class="input-field" id="h-icon" placeholder="💪" maxlength="4"></div>
+      <div class="input-group">
+        <label>Category</label>
+        <select class="input-field" id="h-cat">
+          <option value="health">💪 Health</option>
+          <option value="mind">🧠 Mind</option>
+          <option value="work">💼 Work</option>
+          <option value="spiritual">🧘 Spiritual</option>
+          <option value="social">👥 Social</option>
+          <option value="financial">💰 Financial</option>
+        </select>
+      </div>
+    </div>
+    <div class="input-group"><label>Target (per day)</label><input type="number" class="input-field" id="h-target" value="1" min="1"></div>
+    <div class="input-group"><label>Notes / Cue</label><input class="input-field" id="h-notes" placeholder="e.g. After morning coffee..."></div>
+    <div style="display:flex;gap:10px;margin-top:24px;">
+      <button class="btn btn-gold w-full" onclick="saveHabit()">⚡ Add Habit</button>
+      <button class="btn btn-ghost" onclick="closeModal('add-habit-modal')">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<script src="shared.js"></script>
+<script src="nav.js"></script>
+<script>
+const CAT_ICONS = { health:'💪', mind:'🧠', work:'💼', spiritual:'🧘', social:'👥', financial:'💰' };
+
+function renderHabits() {
+  const habits = TH.getHabits();
+  const today = todayStr();
+  document.getElementById('today-label').textContent = new Date().toLocaleDateString('en-US',{weekday:'long'});
+
+  const list = document.getElementById('habits-list');
+  const empty = document.getElementById('no-habits');
+
+  if (!habits.length) { list.innerHTML=''; empty.style.display='block'; updateProgressBar(); return; }
+  empty.style.display='none';
+
+  list.innerHTML = habits.map((h,i) => {
+    const done = (h.completedDates||[]).includes(today);
+    const streak = calcHabitStreak(h);
+    const total = (h.completedDates||[]).length;
+    return `
+    <div class="card ${done?'card-green':''}" style="cursor:pointer;" onclick="toggleHabit(${i})">
+      <div class="flex-between mb-8">
+        <div style="font-size:32px;">${h.icon||CAT_ICONS[h.category]||'⚡'}</div>
+        <div style="display:flex;gap:6px;align-items:center;">
+          <span class="badge badge-gold">${streak} 🔥</span>
+          <button onclick="event.stopPropagation();deleteHabit(${i})" style="background:none;border:none;color:var(--text3);cursor:pointer;font-size:16px;padding:4px;">✕</button>
+        </div>
+      </div>
+      <div style="font-family:var(--font-hud);font-size:12px;letter-spacing:1px;color:${done?'var(--green)':'var(--gold)'};">${h.name}</div>
+      <div style="font-size:12px;color:var(--text3);margin-top:4px;">${h.category||'general'} · ${total} total</div>
+      <div style="margin-top:14px;display:flex;align-items:center;gap:10px;">
+        <div style="font-size:28px;">${done?'✅':'⬜'}</div>
+        <div style="font-family:var(--font-hud);font-size:11px;color:${done?'var(--green)':'var(--text2)'};">${done?'DONE TODAY':'TAP TO COMPLETE'}</div>
+      </div>
+    </div>`;
+  }).join('');
+
+  updateProgressBar();
+  renderHeatmap();
+}
+
+function calcHabitStreak(h) {
+  let streak = 0, d = new Date();
+  while (true) {
+    const ds = d.toISOString().split('T')[0];
+    if (!(h.completedDates||[]).includes(ds)) break;
+    streak++;
+    d.setDate(d.getDate()-1);
+  }
+  return streak;
+}
+
+function toggleHabit(i) {
+  const habits = TH.getHabits();
+  const today = todayStr();
+  if (!habits[i].completedDates) habits[i].completedDates = [];
+  const idx = habits[i].completedDates.indexOf(today);
+  if (idx === -1) {
+    habits[i].completedDates.push(today);
+    TH.addXP(15);
+    toast(`${habits[i].name} ✅ +15 XP`,'success');
+    playSuccess();
+  } else {
+    habits[i].completedDates.splice(idx,1);
+  }
+  TH.saveHabits(habits);
+  renderHabits();
+}
+
+function saveHabit() {
+  const name = document.getElementById('h-name').value.trim();
+  if (!name) { toast('Enter a habit name','error'); return; }
+  const habits = TH.getHabits();
+  habits.push({
+    name, icon:document.getElementById('h-icon').value||'⚡',
+    category:document.getElementById('h-cat').value,
+    target:parseInt(document.getElementById('h-target').value)||1,
+    notes:document.getElementById('h-notes').value,
+    completedDates:[], created:Date.now()
+  });
+  TH.saveHabits(habits);
+  closeModal('add-habit-modal');
+  document.getElementById('h-name').value='';
+  document.getElementById('h-icon').value='';
+  TH.addXP(10);
+  toast('Habit created! +10 XP','success');
+  renderHabits();
+}
+
+function deleteHabit(i) {
+  if (!confirmAction('Delete this habit?')) return;
+  const habits = TH.getHabits();
+  habits.splice(i,1);
+  TH.saveHabits(habits);
+  renderHabits();
+}
+
+function updateProgressBar() {
+  const habits = TH.getHabits();
+  const today = todayStr();
+  const done = habits.filter(h=>(h.completedDates||[]).includes(today)).length;
+  const total = habits.length;
+  const pct = total ? Math.round((done/total)*100) : 0;
+  document.getElementById('habit-pct').textContent = pct + '%';
+  document.getElementById('habit-prog-bar').style.width = pct + '%';
+  document.getElementById('habit-count-label').textContent = `${done} / ${total} habits done`;
+}
+
+function renderHeatmap() {
+  const habits = TH.getHabits();
+  const el = document.getElementById('heatmap-wrap');
+  if (!habits.length) { el.innerHTML=''; return; }
+
+  el.innerHTML = habits.map(h => {
+    const days = [];
+    for (let i=29; i>=0; i--) {
+      const d = new Date(); d.setDate(d.getDate()-i);
+      const ds = d.toISOString().split('T')[0];
+      days.push({ ds, done:(h.completedDates||[]).includes(ds) });
+    }
+    return `
+    <div style="margin-bottom:20px;">
+      <div style="font-family:var(--font-hud);font-size:10px;letter-spacing:2px;color:var(--text2);margin-bottom:8px;">${h.icon||'⚡'} ${h.name.toUpperCase()}</div>
+      <div style="display:flex;gap:4px;flex-wrap:wrap;">
+        ${days.map(d=>`<div title="${d.ds}" style="width:20px;height:20px;border-radius:3px;background:${d.done?'rgba(0,255,136,.6)':'rgba(255,255,255,.05)'};"></div>`).join('')}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+document.addEventListener('DOMContentLoaded', renderHabits);
+</script>
+</body>
+</html>

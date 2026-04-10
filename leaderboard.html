@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Ranks — TRACK HOT 🔥</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="bg-canvas"></canvas>
+<div class="wrapper">
+<main class="page">
+<div class="page-inner">
+  <div class="page-title">RANKS</div>
+  <div class="page-sub">Climb The Ladder. Earn Your Title.</div>
+
+  <!-- CURRENT RANK -->
+  <div class="card mb-24" style="text-align:center;padding:40px;">
+    <div style="font-size:64px;margin-bottom:16px;animation:float 3s ease-in-out infinite;" id="rank-emoji">🌱</div>
+    <div style="font-family:var(--font-display);font-size:48px;letter-spacing:4px;background:linear-gradient(135deg,var(--gold),var(--crimson));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;" id="rank-name">Recruit</div>
+    <div style="font-family:var(--font-hud);font-size:11px;letter-spacing:3px;color:var(--text3);margin:8px 0 20px;">YOUR CURRENT RANK</div>
+    <div class="progress-wrap" style="max-width:400px;margin:0 auto 10px;height:10px;"><div class="progress-fill" id="rank-bar" style="width:0%;height:100%;"></div></div>
+    <div style="font-family:var(--font-hud);font-size:10px;color:var(--text3);" id="rank-next">0 XP to next rank</div>
+    <div style="font-family:var(--font-hud);font-size:18px;color:var(--gold);margin-top:12px;" id="rank-xp">0 XP</div>
+  </div>
+
+  <!-- XP RANK TABLE -->
+  <div class="section-title">🏆 XP Rank Ladder</div>
+  <div class="card mb-24" id="rank-ladder"></div>
+
+  <!-- ACHIEVEMENTS -->
+  <div class="section-title">🎖️ Achievements</div>
+  <div class="grid-3 mb-24" id="achievements-grid"></div>
+
+  <!-- PMO ASCENSION -->
+  <div class="section-title">🛡️ PMO Ascension Path</div>
+  <div class="grid-3 mb-24" id="pmo-ladder"></div>
+
+</div>
+</main>
+</div>
+<script src="shared.js"></script>
+<script src="nav.js"></script>
+<script>
+const ACHIEVEMENTS = [
+  { id:'first_task',   icon:'✅', name:'First Step',      desc:'Complete your first task',                 check: s=>s.tasksCompleted>=1 },
+  { id:'streak_7',     icon:'🔥', name:'Week Warrior',    desc:'7-day streak',                             check: (_,streak)=>streak.current>=7 },
+  { id:'streak_30',    icon:'💪', name:'Month Monster',   desc:'30-day streak',                            check: (_,streak)=>streak.current>=30 },
+  { id:'streak_100',   icon:'👑', name:'Century King',    desc:'100-day streak',                           check: (_,streak)=>streak.current>=100 },
+  { id:'xp_100',       icon:'⭐', name:'XP Hunter',       desc:'Earn 100 XP',                              check: s=>s.xp>=100 },
+  { id:'xp_1000',      icon:'💫', name:'XP Warrior',      desc:'Earn 1000 XP',                             check: s=>s.xp>=1000 },
+  { id:'xp_10000',     icon:'🌟', name:'XP God',          desc:'Earn 10,000 XP',                           check: s=>s.xp>=10000 },
+  { id:'grind_10',     icon:'💪', name:'Grind Starter',   desc:'10 grind sessions',                        check: (_,_2,grind)=>grind>=10 },
+  { id:'grind_100',    icon:'🔥', name:'Grind Machine',   desc:'100 grind sessions',                       check: (_,_2,grind)=>grind>=100 },
+  { id:'goals_1',      icon:'🎯', name:'Goal Getter',     desc:'Complete 1 goal',                          check: (_,_2,_3,goals)=>goals.filter(g=>g.completed).length>=1 },
+  { id:'goals_10',     icon:'🏆', name:'Goal Crusher',    desc:'Complete 10 goals',                        check: (_,_2,_3,goals)=>goals.filter(g=>g.completed).length>=10 },
+  { id:'pmo_7',        icon:'🛡️', name:'Clean Week',      desc:'7 clean PMO days',                         check: (_,_2,_3,_4,pmo)=>pmo.days>=7 },
+  { id:'pmo_30',       icon:'⚔️', name:'Clean Month',     desc:'30 clean PMO days',                        check: (_,_2,_3,_4,pmo)=>pmo.days>=30 },
+  { id:'pmo_90',       icon:'👁️', name:'90 Day Warrior',  desc:'90 clean PMO days',                        check: (_,_2,_3,_4,pmo)=>pmo.days>=90 },
+  { id:'habits_7',     icon:'⚡', name:'Habit Builder',   desc:'7 habits in your list',                    check: (_,_2,_3,_4,_5,habs)=>habs.length>=7 },
+  { id:'journal_10',   icon:'📝', name:'Journaler',       desc:'10 journal entries',                       check: (_,_2,_3,_4,_5,_6,jour)=>jour.length>=10 },
+  { id:'tasks_100',    icon:'✅', name:'Task Machine',    desc:'Complete 100 tasks',                       check: s=>s.tasksCompleted>=100 },
+];
+
+document.addEventListener('DOMContentLoaded', () => {
+  const stats   = TH.getStats();
+  const streak  = TH.getStreak();
+  const grind   = TH.getGrindSessions();
+  const goals   = TH.getGoals();
+  const pmo     = TH.getPMO();
+  const habits  = TH.getHabits();
+  const journal = TH.getJournal();
+  const xp = stats.xp || 0;
+  const lv = getXPLevel(xp);
+
+  // Current rank
+  document.getElementById('rank-emoji').textContent = ['🌱','⚔️','💪','🔥','🎯','⚡','🌟','💀','👑','❌'][Math.min(lv.cur.lvl-1,9)];
+  document.getElementById('rank-name').textContent = lv.cur.name.toUpperCase();
+  document.getElementById('rank-xp').textContent = xp + ' XP';
+  if (lv.nxt) {
+    const pct = ((xp-lv.cur.xp)/(lv.nxt.xp-lv.cur.xp))*100;
+    document.getElementById('rank-bar').style.width = Math.min(pct,100)+'%';
+    document.getElementById('rank-next').textContent = `${lv.nxt.xp-xp} XP to ${lv.nxt.name}`;
+  } else { document.getElementById('rank-bar').style.width='100%'; document.getElementById('rank-next').textContent='MAX RANK'; }
+
+  // Rank Ladder
+  const RANKS=[
+    {lvl:1,name:'Recruit',xp:0,emoji:'🌱'},{lvl:2,name:'Soldier',xp:100,emoji:'⚔️'},
+    {lvl:3,name:'Fighter',xp:300,emoji:'💪'},{lvl:4,name:'Warrior',xp:700,emoji:'🔥'},
+    {lvl:5,name:'Hunter',xp:1500,emoji:'🎯'},{lvl:6,name:'Elite',xp:3000,emoji:'⚡'},
+    {lvl:7,name:'Legend',xp:6000,emoji:'🌟'},{lvl:8,name:'Myth',xp:10000,emoji:'💀'},
+    {lvl:9,name:'God Mode',xp:20000,emoji:'👑'},{lvl:10,name:'Lv Error',xp:50000,emoji:'❌'},
+  ];
+  document.getElementById('rank-ladder').innerHTML = RANKS.map(r => {
+    const unlocked = xp >= r.xp;
+    const current = lv.cur.lvl === r.lvl;
+    return `<div style="display:flex;align-items:center;gap:14px;padding:14px;border-radius:8px;${current?'background:rgba(255,215,0,.08);border:1px solid rgba(255,215,0,.3)':'border:1px solid transparent'};margin-bottom:4px;opacity:${unlocked?1:.4};">
+      <span style="font-size:24px;">${r.emoji}</span>
+      <div style="flex:1;">
+        <div style="font-family:var(--font-hud);font-size:12px;letter-spacing:1px;color:${current?'var(--gold)':'var(--text2)'};">${current?'★ ':''}${r.name.toUpperCase()}</div>
+        <div style="font-family:var(--font-hud);font-size:10px;color:var(--text3);">${r.xp.toLocaleString()} XP</div>
+      </div>
+      <span style="font-size:18px;">${unlocked?'✅':'🔒'}</span>
+    </div>`;
+  }).join('');
+
+  // Achievements
+  document.getElementById('achievements-grid').innerHTML = ACHIEVEMENTS.map(a => {
+    const unlocked = a.check(stats, streak, grind.length, goals, pmo, habits, journal);
+    return `<div class="card ${unlocked?'card-green':''}" style="text-align:center;opacity:${unlocked?1:.4};">
+      <div style="font-size:36px;margin-bottom:8px;">${a.icon}</div>
+      <div style="font-family:var(--font-hud);font-size:11px;letter-spacing:1px;color:${unlocked?'var(--green)':'var(--text2)'};">${a.name}</div>
+      <div style="font-size:12px;color:var(--text3);margin-top:6px;">${a.desc}</div>
+      <div style="margin-top:10px;">${unlocked?'<span class="badge badge-green">✅ UNLOCKED</span>':'<span class="badge" style="opacity:.5">🔒 LOCKED</span>'}</div>
+    </div>`;
+  }).join('');
+
+  // PMO Ladder
+  document.getElementById('pmo-ladder').innerHTML = PMO_LEVELS.map(l => {
+    const unlocked = pmo.days >= l.days;
+    const current = getPMOLevel(pmo.days).class === l.class;
+    return `<div class="card ${current?'card-red':''}" style="text-align:center;opacity:${unlocked?1:.4};">
+      <div style="font-size:36px;margin-bottom:8px;">${l.emoji}</div>
+      <div class="level-badge ${l.class}" style="margin:0 auto 8px;">${l.name}</div>
+      <div style="font-family:var(--font-hud);font-size:10px;color:var(--text3);">${l.days===0?'Start':l.days+'+ days'}</div>
+      <div style="margin-top:10px;">${unlocked?'<span class="badge badge-green">✅</span>':'<span class="badge" style="opacity:.5">🔒</span>'}</div>
+    </div>`;
+  }).join('');
+});
+</script>
+</body>
+</html>
